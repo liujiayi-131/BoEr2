@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Build an editable PPTX from a page-outline JSON and an optional template.
+
+Usage:
+    python3 build_pptx.py --outline outline.json [--template template.pptx] --out out.pptx
+
+The outline follows assets/outline-schema.json. Slides are laid onto the template's
+master/layout placeholders (title, body, picture) without replacing the master; speaker
+notes are written to each slide's notes pane. Exits nonzero on error.
+"""
+import argparse
+import json
+import os
+import sys
+
+try:
+    from pptx import Presentation
+    from pptx.util import Inches, Pt
+    from pptx.enum.text import PP_ALIGN
+    from pptx.dml.color import RGBColor
+except ImportError as exc:  # pragma: no cover
+    print("ERROR: python-pptx is required. Install with: pip install python-pptx", file=sys.stderr)
+    sys.exit(2)
+
+
+LAYOUT_KEYWORDS = {
+    "title": ["title slide", "title"],
+    "section": ["section header", "section"],
+    "two_content": ["two content", "comparison"],
+    "picture_caption": ["picture with caption", "picture", "caption"],
+    "table": ["title and content", "content", "blank"],
+    "content": ["title and content", "content", "title and text"],
+    "blank": ["blank"],
+}
+
+# Placeholder type indices (PowerPoint / python-pptx)
+PP_TITLE = 13  # CENTER_TITLE
+PP_SUBTITLE = 14  # SUBTITLE
+PP_BODY = 2  # BODY
+PP_TITLE_TEXT = 1  # TITLE
+
+
+def _norm(name):
+    return (name or "").lower().replace("_", " ")
+
+
+def pick_layout(prs, layout_kind):
+    layouts = list(prs.slide_layouts)
+    keywords = LAYOUT_KEYWORDS.get(layout_kind, ["title and content"])
+    for kw in keywords:
+        for layout in layouts:
+            if kw in _norm(layout.name):
+                return layout
+    # fallback: layout with a body placeholder, else first layout
+    for layout in layouts:
+        for ph in layout.placeholders:
+            if ph.placeholder_format.idx in (PP_BODY, PP_TITLE_TEXT):
+                return layout
+    return layouts[0] if layouts else None
+
+
+def set_text(shape, text, size=None, bold=False):
+    """Write text into a placeholder/textframe, preserving first-paragraph run."""
+    if text is None or text == "":
+        return
+    tf = shape.text_frame if hasattr(shape, "text_frame") else None
+    if tf is None:
+        return
+    tf.word_wrap = True
+    tf.text = str(text)
+    if size is not None:
+        for para in tf.paragraphs:
+            for run in para.runs:
+                run.font.size = Pt(size)
+                run.font.bold = bold
+
+
+def add_bullets(tf, bullets):
+    tf.clear()
+    for i, b in enumerate(bullets):
+        text = b.get("text", "") if isinstance(b, dict) else str(b)
+        level = int(b.get("level", 0)) if isinstance(b, dict) else 0
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.text = text
+        p.level = min(level, 2)
+
+
+def find_placeholder(slide, idx):
+    for ph in slide.placeholders:
+        if ph.placeholder_format.idx == idx:
+            return ph
+    return None
+
+
+def build_slide(prs, layout, s):
+    slide = prs.slides.add_slide(layout)
+    title_ph = slide.shapes.title if hasattr(slide.shapes, "title") else None
+    if title_ph is not None:
+        set_text(title_ph, s.get("title", ""))
+    elif s.get("title"):
+        box = slide.shapes.add_textbox(Inches(0.5), Inches(0.4), Inches(9), Inches(0.9))
+        set_text(box, s["title"])
+
+    body_ph = find_placeholder(slide, PP_BODY)
+    if body_ph is None:
+        body_ph = find_placeholder(slide, PP_TITLE_TEXT)
+
+    bullets = s.get("bullets", [])
+    if bullets and body_ph is not None and hasattr(body_ph, "text_frame"):
+        add_bullets(body_ph.text_frame, bullets)
+
+    # figures (only when a picture placeholder or blank space is available)
+    figures = s.get("figures", [])
+    for i, fig in enumerate(figures):
+        src = fig.get("source")
+        if not src or not os.path.exists(src):
+            continue
+        try:
+            left = Inches(0.6 + i * 0.2)
+            top = Inches(2.0)
+            slide.shapes.add_picture(src, left, top, width=Inches(8.0))
+            if fig.get("caption"):
+                cap = slide.shapes.add_textbox(Inches(0.6), Inches(6.6), Inches(8.0), Inches(0.6))
+                set_text(cap, fig["caption"], size=10)
+        except Exception as exc:
+            print("WARN: figure skipped (%s): %s" % (src, exc), file=sys.stderr)
+
+    # tables
+    for t in s.get("tables", []):
+        header = t.get("header", [])
+        rows = t.get("rows", [])
+        if not header:
+            continue
+        n_rows = len(rows) + 1
+        n_cols = len(header)
+        try:
+            shape = slide.shapes.add_table(n_rows, n_cols, Inches(0.6), Inches(2.0),
+                                           Inches(8.0), Inches(4.0))
+            table = shape.table
+            for c, h in enumerate(header):
+                table.cell(0, c).text = str(h)
+            for r, row in enumerate(rows, start=1):
+                for c in range(n_cols):
+                    table.cell(r, c).text = str(row[c]) if c < len(row) else ""
+            if t.get("caption"):
+                cap = slide.shapes.add_textbox(Inches(0.6), Inches(6.6), Inches(8.0), Inches(0.6))
+                set_text(cap, t["caption"], size=10)
+        except Exception as exc:
+            print("WARN: table skipped: %s" % exc, file=sys.stderr)
+
+    # speaker notes
+    notes = s.get("speaker_notes", {})
+    if notes and slide.has_notes_slide:
+        lines = []
+        for key in ("transition", "emphasis", "supplement", "risk"):
+            val = notes.get(key)
+            if val:
+                lines.append("%s: %s" % (key.capitalize(), val))
+        if lines:
+            slide.notes_slide.notes_text_frame.text = "\n".join(lines)
+    return slide
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--outline", required=True)
+    ap.add_argument("--template", default=None)
+    ap.add_argument("--out", required=True)
+    args = ap.parse_args()
+
+    with open(args.outline, encoding="utf-8") as f:
+        outline = json.load(f)
+
+    if args.template and os.path.exists(args.template):
+        prs = Presentation(args.template)
+    else:
+        if args.template:
+            print("WARN: template not found (%s); using blank presentation." % args.template,
+                  file=sys.stderr)
+        prs = Presentation()
+
+    for s in outline.get("slides", []):
+        layout = pick_layout(prs, s.get("layout", "content"))
+        if layout is None:
+            print("ERROR: no slide layout available in template", file=sys.stderr)
+            sys.exit(1)
+        build_slide(prs, layout, s)
+
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+    prs.save(args.out)
+    print("Wrote %d slides -> %s" % (len(outline.get("slides", [])), args.out))
+
+
+if __name__ == "__main__":
+    main()
