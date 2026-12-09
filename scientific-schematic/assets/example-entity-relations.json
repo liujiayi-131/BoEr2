@@ -1,0 +1,31 @@
+{
+  "$comment": "示意实体—关系规格（示例）。数值/基因名/关系为占位符，非正式案例答案。",
+  "case_id": "demo-case",
+  "figure_type": "relationship_schematic",
+  "title": "Fig. 3. 示例：某通路中 A 激活 B、B 抑制 C",
+  "canvas": {"width_mm": 174, "height_mm": 70},
+  "entities": [
+    {"id": "E1", "label": "TFX", "type": "transcription_factor", "attributes": {"species": "H. sapiens"},
+     "category": "regulator", "shape": "rounded",
+     "source": {"ref": "Fig.3a / p.5", "verbatim": "TFX activates TFY."}},
+    {"id": "E2", "label": "TFY", "type": "transcription_factor",
+     "category": "regulator", "shape": "rounded",
+     "source": {"ref": "Fig.3a / p.5", "verbatim": "TFY inhibits gene Z."}},
+    {"id": "E3", "label": "Gene Z", "type": "gene",
+     "category": "target", "shape": "ellipse",
+     "source": {"ref": "Fig.3a / p.5", "verbatim": "Z expression is repressed."}}
+  ],
+  "relations": [
+    {"id": "R1", "from": "E1", "to": "E2", "type": "activation", "direction": "forward", "label": "activates",
+     "source": {"ref": "Fig.3a / p.5", "verbatim": "TFX activates TFY."}},
+    {"id": "R2", "from": "E2", "to": "E3", "type": "inhibition", "direction": "forward", "label": "inhibits",
+     "source": {"ref": "Fig.3a / p.5", "verbatim": "TFY inhibits gene Z."}}
+  ],
+  "legend": {
+    "items": [
+      {"category": "regulator", "label": "Regulators", "color": "#4F81BD", "shape": "rounded"},
+      {"category": "target", "label": "Targets", "color": "#C0504D", "shape": "ellipse"}
+    ]
+  },
+  "data": {"categories": ["regulator", "target"], "note": "示意：类别与图例一一对应"}
+}

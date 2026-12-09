@@ -1,0 +1,41 @@
+{
+  "$comment": "result.json 标准结构模板（示意）。正式运行时以 case.json 的 output_contract 为准并合并；本模板字段为兜底。",
+  "case_id": "demo-case",
+  "status": "success",
+  "status_note": "可编辑源文件与导出件均完整",
+  "figure": {
+    "figure_type": "relationship_schematic",
+    "title": "",
+    "editable_source": "outputs/figure.svg",
+    "exports": {"pdf": "outputs/figure.pdf", "png": "outputs/figure.png",
+                "tiff": "outputs/figure.tiff", "eps": "outputs/figure.eps"},
+    "canvas_mm": {"width": 174, "height": 70}
+  },
+  "entity_relations": {
+    "entities": [
+      {"id": "E1", "label": "", "type": "", "category": "",
+       "source": {"ref": "", "verbatim": ""}}
+    ],
+    "relations": [
+      {"id": "R1", "from": "", "to": "", "type": "", "direction": "",
+       "source": {"ref": "", "verbatim": ""}}
+    ]
+  },
+  "legend_data_mapping": {
+    "legend_items": [{"category": "", "label": "", "color": "", "shape": ""}],
+    "data_categories": [],
+    "consistent": true,
+    "issues": []
+  },
+  "export_checks": {
+    "width_mm": 174, "dpi": 600, "color_space": "rgb",
+    "pdf_font_embedded": true,
+    "png_meets_dpi": true,
+    "issues": []
+  },
+  "sources": ["material path"],
+  "uncertainty": [],
+  "change_log": [
+    {"version": "v1", "what": "", "why": "", "elements": [], "rolled_back_from": null}
+  ]
+}

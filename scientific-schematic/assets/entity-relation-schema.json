@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Scientific entity-relation schematic spec",
+  "description": "Agent 产出的科研示意图规格：实体—关系清单 + 图例 + 可选数据类别，供 render_schematic.py 生成分层可编辑 SVG。每个实体/关系必须带 source.ref 以可回溯。",
+  "type": "object",
+  "required": ["case_id", "figure_type", "entities", "relations"],
+  "properties": {
+    "case_id": {"type": "string"},
+    "figure_type": {"type": "string", "enum": ["relationship_schematic", "mechanism", "flow", "hierarchy", "chart"]},
+    "title": {"type": "string", "description": "图题，来自材料"},
+    "canvas": {
+      "type": "object",
+      "properties": {
+        "width_mm": {"type": "number", "description": "目标物理宽度，期刊单栏~89、1.5栏~120、双栏~174"},
+        "height_mm": {"type": "number"}
+      }
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "source"],
+        "properties": {
+          "id": {"type": "string", "description": "唯一标识，如 E1"},
+          "label": {"type": "string", "description": "图面显示名，须与材料一致"},
+          "type": {"type": "string", "description": "gene/protein/complex/compound/process/state/tissue 等"},
+          "attributes": {"type": "object", "description": "物种、浓度、时间点等属性（来自材料，不臆造）"},
+          "category": {"type": "string", "description": "所属图例类别，须有 legend.item 对应"},
+          "color": {"type": "string", "description": "颜色，默认取 legend 中该 category 的颜色"},
+          "shape": {"type": "string", "enum": ["circle", "ellipse", "rounded", "rect", "diamond", "hexagon"]},
+          "source": {
+            "type": "object",
+            "required": ["ref"],
+            "properties": {"ref": {"type": "string", "description": "Fig.x/p.y 或 Table 定位"},
+                           "verbatim": {"type": "string", "description": "原文逐字"}}
+          }
+        }
+      }
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "from", "to", "type", "source"],
+        "properties": {
+          "id": {"type": "string"},
+          "from": {"type": "string", "description": "实体 id，起点"},
+          "to": {"type": "string", "description": "实体 id，终点（方向由 from->to 决定）"},
+          "type": {"type": "string", "description": "activation/inhibition/binding/conversion/transport/regulates/contains/part_of/generic"},
+          "direction": {"type": "string", "enum": ["forward", "backward", "bidirectional"]},
+          "label": {"type": "string", "description": "边上标注，如 activates/inhibits"},
+          "source": {"type": "object", "required": ["ref"], "properties": {"ref": {"type": "string"}, "verbatim": {"type": "string"}}}
+        }
+      }
+    },
+    "legend": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["category", "label", "color"],
+            "properties": {
+              "category": {"type": "string"},
+              "label": {"type": "string", "description": "图例显示名"},
+              "color": {"type": "string"},
+              "shape": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "data": {
+      "type": "object",
+      "description": "可选：数据表类别，legend 必须与其一一对应",
+      "properties": {
+        "categories": {"type": "array", "items": {"type": "string"}},
+        "note": {"type": "string"}
+      }
+    }
+  }
+}
