@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Paper-to-PPT page outline",
+  "description": "Agent 产出的页级大纲与证据映射结构，供 build_pptx.py 生成可编辑 PPTX。所有字段为 UTF-8 文本。",
+  "type": "object",
+  "required": ["case_id", "title", "narrative", "slides"],
+  "properties": {
+    "case_id": {"type": "string", "description": "来自 /input/case.json 的案例标识"},
+    "title": {"type": "string", "description": "汇报总标题"},
+    "audience": {"type": "string", "description": "听众（来自 case.json）"},
+    "duration_min": {"type": "number", "description": "汇报时长（分钟）"},
+    "max_slides": {"type": "integer", "description": "页数上限"},
+    "narrative": {
+      "type": "object",
+      "required": ["research_question", "method_core", "key_results", "conclusion"],
+      "properties": {
+        "research_question": {"type": "string"},
+        "gap": {"type": "string"},
+        "method_core": {"type": "string"},
+        "key_results": {"type": "array", "items": {"type": "string"}},
+        "conclusion": {"type": "string"},
+        "limitations": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "slides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "role", "title", "claim", "layout", "bullets", "evidence", "speaker_notes"],
+        "properties": {
+          "id": {"type": "integer"},
+          "role": {"type": "string", "enum": ["title", "motivation", "gap", "method", "result", "comparison", "limitation", "conclusion"], "description": "每页叙事角色"},
+          "layout": {"type": "string", "enum": ["title", "section", "content", "two_content", "table", "picture_caption", "blank"]},
+          "title": {"type": "string", "description": "主张句标题，非章节名"},
+          "claim": {"type": "string", "description": "本页一句可讲结论"},
+          "bullets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["text"],
+              "properties": {
+                "text": {"type": "string"},
+                "level": {"type": "integer", "minimum": 0, "maximum": 2}
+              }
+            }
+          },
+          "figures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["source", "caption"],
+              "properties": {
+                "source": {"type": "string", "description": "相对工作目录的图片路径"},
+                "caption": {"type": "string", "description": "论文图注逐字"},
+                "alt": {"type": "string"}
+              }
+            }
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["header", "rows", "caption"],
+              "properties": {
+                "header": {"type": "array", "items": {"type": "string"}},
+                "rows": {"type": "array", "items": {"type": "array", "items": {"type": "string"}}},
+                "caption": {"type": "string", "description": "论文表注逐字"}
+              }
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "description": "每页至少一条可回溯证据",
+            "items": {
+              "type": "object",
+              "required": ["kind", "ref", "location"],
+              "properties": {
+                "kind": {"type": "string", "enum": ["figure", "table", "equation", "section", "data", "quote"]},
+                "ref": {"type": "string", "description": "论文原文编号，如 Fig. 3 / Table 2 / Eq. (5) / §3.2"},
+                "location": {"type": "string", "description": "小节/页码"},
+                "verbatim": {"type": "string", "description": "原文短引，逐字"},
+                "unit": {"type": "string"},
+                "conditions": {"type": "string", "description": "必要条件：温压、n、对照、置信区间等"},
+                "note": {"type": "string", "description": "该证据为何支持本页主张"}
+              }
+            }
+          },
+          "speaker_notes": {
+            "type": "object",
+            "required": ["transition", "emphasis", "supplement", "risk"],
+            "properties": {
+              "transition": {"type": "string"},
+              "emphasis": {"type": "string"},
+              "supplement": {"type": "string"},
+              "risk": {"type": "string"}
+            }
+          }
+        }
+      }
+    }
+  }
+}
