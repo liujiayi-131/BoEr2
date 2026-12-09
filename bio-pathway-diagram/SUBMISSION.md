@@ -18,6 +18,8 @@
 2. **相互作用与调控语义**（`references/interaction-semantics.md`）：促进/抑制/磷酸化/泛素化/甲基化/乙酰化/结合/募集/转运/剪切/转化/组成映射为可区分箭头与端点（→ 激活、⊣ 抑制、●—● 结合、→P/Ub/Me/Ac 修饰、◇ 组成）；`evidence`（strong/moderate/weak/speculative）控制实线/虚线/点线，把「已证实」与「推测」分开。
 3. **可编辑源文件与导出**（`references/editable-export.md`）：`render_pathway.py` 生成分层 SVG（`<g>` 分层、`<text>` 可编辑、font-family 可替换）+ matplotlib PDF/PNG（不依赖 cairosvg/Inkscape）；`export_figure.py` 出 EPS/TIFF + 字体嵌入/DPI 检查。
 
+渲染器另自动落实两处图面编码，保证「写进规范的也画在图上」：**基因斜体、复合物加粗、家族斜体加粗**；图底部自动生成**边类型图例**（→ 激活、⊣ 抑制、●—● 结合、→P/Ub/Me/Ac 修饰、◇ 组成）与**证据线型图例**（实线/虚线/点线）。`make_result.py` 从 case.json + spec + pipeline 报告组装 `result.json`，按名字自动回填 `output_contract` 字段，减少漏填。
+
 另含通路拓扑（`references/pathway-topology.md`，胞外-膜-胞质-核四带 + 拓扑分层 + 反馈环）与异常处理（`references/exception-handling.md`）。
 
 ## 好效果
@@ -28,7 +30,7 @@
 
 - `SKILL.md`：用途、调用方式、流程、最小示例、自查清单。
 - `references/`：naming-norms、interaction-semantics、pathway-topology、editable-export、exception-handling。
-- `scripts/`：validate_pathway、render_pathway、export_figure、run_pipeline。
+- `scripts/`：validate_pathway、render_pathway、export_figure、make_result、run_pipeline。
 - `assets/`：pathway-schema、result-template、example-pathway（示意，占位数据）。
 
 ## 依赖

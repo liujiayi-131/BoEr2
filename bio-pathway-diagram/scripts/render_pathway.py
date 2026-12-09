@@ -207,6 +207,87 @@ def layout_legend(items, canvas_w, top_y):
     return placed
 
 
+def entity_text_style_svg(entity_type):
+    s = ""
+    if entity_type == "gene":
+        s += ' font-style="italic"'
+    elif entity_type == "complex":
+        s += ' font-weight="bold"'
+    elif entity_type == "family":
+        s += ' font-style="italic" font-weight="bold"'
+    return s
+
+
+def entity_text_style_mp(entity_type):
+    return {"style": "italic" if entity_type in ("gene", "family") else "normal",
+            "fontweight": "bold" if entity_type in ("complex", "family") else "normal"}
+
+
+def edge_legend_data(relations):
+    """Distinct interaction types and evidence values actually used -> compact legend glyphs."""
+    used_t, used_e = set(), set()
+    for r in relations:
+        used_t.add(_norm(r.get("type")))
+        used_e.add(_norm(r.get("evidence")))
+    order = ["activation", "inhibition", "binding", "phosphorylation", "ubiquitination",
+             "methylation", "acetylation", "recruitment", "translocation", "contains"]
+    types = [(t, REL_LABEL.get(t, t)) for t in order if t in used_t]
+    glyph = {"activation": "arrow", "inhibition": "bar", "binding": "dot",
+             "phosphorylation": "arrowP", "ubiquitination": "arrowUb",
+             "methylation": "arrowMe", "acetylation": "arrowAc",
+             "recruitment": "arrow", "translocation": "arrow", "contains": "diamond"}
+    types = [(glyph.get(t, "arrow"), lab) for t, lab in types]
+    evidence = []
+    for e, lab in (("strong", "strong"), ("moderate", "moderate"), ("weak", "weak"), ("speculative", "speculative")):
+        if e in used_e:
+            evidence.append(("solid" if e == "strong" else ("dashed" if e == "moderate" else "dotted"), lab))
+    return types, evidence
+
+
+def svg_edge_glyph(x, y, glyph, font):
+    if glyph == "bar":
+        return '<line x1="%g" y1="%g" x2="%g" y2="%g" stroke="#333" stroke-width="1.6" marker-end="url(#bar)"/>' % (x, y, x + 26, y)
+    if glyph == "dot":
+        return '<line x1="%g" y1="%g" x2="%g" y2="%g" stroke="#333" stroke-width="1.6" marker-start="url(#dot)" marker-end="url(#dot)"/>' % (x, y, x + 26, y)
+    if glyph == "diamond":
+        return '<line x1="%g" y1="%g" x2="%g" y2="%g" stroke="#333" stroke-width="1.6" marker-end="url(#diamond)"/>' % (x, y, x + 26, y)
+    if glyph in ("arrowP", "arrowUb", "arrowMe", "arrowAc"):
+        lab = {"arrowP": "P", "arrowUb": "Ub", "arrowMe": "Me", "arrowAc": "Ac"}[glyph]
+        return ('<line x1="%g" y1="%g" x2="%g" y2="%g" stroke="#333" stroke-width="1.6" marker-end="url(#arrow)"/>'
+                '<text x="%g" y="%g" text-anchor="middle" font-family="%s" font-size="9" fill="#333">%s</text>'
+                % (x, y, x + 26, y, x + 13, y - 4, font, lab))
+    if glyph in ("solid", "dashed", "dotted"):
+        dash = {"solid": None, "dashed": "6,3", "dotted": "2,3"}[glyph]
+        a = 'stroke-dasharray="%s"' % dash if dash else ""
+        return '<line x1="%g" y1="%g" x2="%g" y2="%g" stroke="#333" stroke-width="1.6" %s/>' % (x, y, x + 26, y, a)
+    return '<line x1="%g" y1="%g" x2="%g" y2="%g" stroke="#333" stroke-width="1.6" marker-end="url(#arrow)"/>' % (x, y, x + 26, y)
+
+
+def draw_edge_glyph_mp(ax, x, y, glyph):
+    if glyph == "bar":
+        ax.plot([x, x + 26], [y, y], color="#333", lw=1.6)
+        ax.plot([x + 26, x + 26], [y - 4, y + 4], color="#333", lw=2.2)
+    elif glyph == "dot":
+        ax.plot([x, x + 26], [y, y], color="#333", lw=1.6)
+        ax.add_patch(Circle((x, y), 2.6, facecolor="#333", edgecolor="none"))
+        ax.add_patch(Circle((x + 26, y), 2.6, facecolor="#333", edgecolor="none"))
+    elif glyph == "diamond":
+        ax.plot([x, x + 26], [y, y], color="#333", lw=1.6)
+        ax.add_patch(Polygon([(x + 26, y - 4), (x + 30, y), (x + 26, y + 4), (x + 22, y)],
+                             closed=True, facecolor="#fff", edgecolor="#333", lw=1))
+    elif glyph in ("arrowP", "arrowUb", "arrowMe", "arrowAc"):
+        lab = {"arrowP": "P", "arrowUb": "Ub", "arrowMe": "Me", "arrowAc": "Ac"}[glyph]
+        ax.add_patch(FancyArrowPatch((x, y), (x + 26, y), arrowstyle="-|>", color="#333",
+                                     lw=1.6, mutation_scale=12))
+        ax.text(x + 13, y + 5, lab, ha="center", va="bottom", fontsize=8, color="#333")
+    elif glyph in ("solid", "dashed", "dotted"):
+        ls = {"solid": "-", "dashed": (0, (5, 3)), "dotted": (0, (1, 3))}[glyph]
+        ax.plot([x, x + 26], [y, y], color="#333", lw=1.6, linestyle=ls)
+    else:
+        ax.add_patch(FancyArrowPatch((x, y), (x + 26, y), arrowstyle="-|>", color="#333",
+                                     lw=1.6, mutation_scale=12))
+
+
 # ---- SVG ----
 def _shape_svg(shape, cx, cy, w, h, fill, stroke):
     rx, ry = w / 2, h / 2
@@ -231,7 +312,7 @@ def _shape_svg(shape, cx, cy, w, h, fill, stroke):
 
 
 def build_svg(spec, positions, canvas_w, canvas_h, entities, relations, legend, comp_boxes, font,
-              legend_placements=None):
+              legend_placements=None, edge_legend=None):
     markers = (
         '<defs>\n'
         '<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
@@ -278,8 +359,9 @@ def build_svg(spec, positions, canvas_w, canvas_h, entities, relations, legend, 
         fill = (legend.get(cat, {}) or {}).get("color") or e.get("color") or "#4F81BD"
         node_parts.append(_shape_svg(e.get("shape", "rounded"), cx, cy, w, h, fill, "#333333"))
         label_parts.append('<text x="%g" y="%g" text-anchor="middle" dominant-baseline="middle" '
-                           'font-family="%s" font-size="12" fill="#111">%s</text>'
-                           % (cx, cy + 1, font, escape_text(e.get("label", ""))))
+                           'font-family="%s" font-size="12" fill="#111"%s>%s</text>'
+                           % (cx, cy + 1, font, entity_text_style_svg(e.get("entity_type")),
+                              escape_text(e.get("label", ""))))
     legend_parts = ['<g id="legend">']
     for lx, ly, it in (legend_placements or []):
         legend_parts.append('<g transform="translate(%g,%g)"><rect x="0" y="-7" width="14" height="14" '
@@ -287,6 +369,31 @@ def build_svg(spec, positions, canvas_w, canvas_h, entities, relations, legend, 
                             'font-family="%s" font-size="11" fill="#111">%s</text></g>'
                             % (lx, ly, it.get("color", "#4F81BD"), font, escape_text(it.get("label", ""))))
     legend_parts.append('</g>')
+    # edge-type + evidence legend (from the relations actually present)
+    if edge_legend:
+        types, evidence = edge_legend["types"], edge_legend["evidence"]
+        ey1, ey2 = edge_legend["top"], edge_legend["top"] + 18.0
+        ex = 30.0
+        edge_legend_parts = ['<g id="edge-legend">',
+                             '<text x="%g" y="%g" font-family="%s" font-size="10" font-weight="bold" '
+                             'fill="#333">Edges:</text>' % (ex, ey1 + 4, font)]
+        ex += 52
+        for glyph, lab in types:
+            edge_legend_parts.append(svg_edge_glyph(ex, ey1, glyph, font))
+            edge_legend_parts.append('<text x="%g" y="%g" font-family="%s" font-size="10" fill="#333">%s</text>'
+                                     % (ex + 34, ey1 + 4, font, escape_text(lab)))
+            ex += 34 + len(lab) * 5.4 + 18
+        ex = 30.0
+        edge_legend_parts.append('<text x="%g" y="%g" font-family="%s" font-size="10" font-weight="bold" '
+                                 'fill="#333">Evidence:</text>' % (ex, ey2 + 4, font))
+        ex += 66
+        for glyph, lab in evidence:
+            edge_legend_parts.append(svg_edge_glyph(ex, ey2, glyph, font))
+            edge_legend_parts.append('<text x="%g" y="%g" font-family="%s" font-size="10" fill="#333">%s</text>'
+                                     % (ex + 34, ey2 + 4, font, escape_text(lab)))
+            ex += 34 + len(lab) * 5.4 + 18
+        edge_legend_parts.append('</g>')
+        legend_parts.extend(edge_legend_parts)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<svg xmlns="http://www.w3.org/2000/svg" width="%g" height="%g" viewBox="0 0 %g %g" '
             'font-family="%s">\n' % (canvas_w, canvas_h, canvas_w, canvas_h, font)
@@ -354,7 +461,7 @@ def _draw_edge_mp(ax, r, positions):
 
 
 def draw_matplotlib(spec, positions, canvas_w, canvas_h, entities, relations, legend, comp_boxes,
-                    out_pdf, out_png, dpi, legend_placements=None):
+                    out_pdf, out_png, dpi, legend_placements=None, edge_legend=None):
     fig = plt.figure(figsize=(canvas_w / 96, canvas_h / 96))
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, canvas_w)
@@ -373,11 +480,30 @@ def draw_matplotlib(spec, positions, canvas_w, canvas_h, entities, relations, le
         cat = e.get("category")
         fill = (legend.get(cat, {}) or {}).get("color") or e.get("color") or "#4F81BD"
         ax.add_patch(_patch(e.get("shape", "rounded"), cx, cy, w, h, fill))
-        ax.text(cx, cy, e.get("label", ""), ha="center", va="center", fontsize=10, color="#111")
+        st = entity_text_style_mp(e.get("entity_type"))
+        ax.text(cx, cy, e.get("label", ""), ha="center", va="center", fontsize=10, color="#111",
+                style=st["style"], fontweight=st["fontweight"])
     for lx, ly, it in (legend_placements or []):
         ax.add_patch(Rectangle((lx, ly - 7), 14, 14, facecolor=it.get("color", "#4F81BD"),
                                edgecolor="#333", lw=1))
         ax.text(lx + 20, ly, it.get("label", ""), ha="left", va="center", fontsize=9, color="#111")
+    if edge_legend:
+        types, evidence = edge_legend["types"], edge_legend["evidence"]
+        ey1, ey2 = edge_legend["top"], edge_legend["top"] + 18.0
+        ex = 30.0
+        ax.text(ex, ey1 + 4, "Edges:", ha="left", va="center", fontsize=9, color="#333", fontweight="bold")
+        ex += 52
+        for glyph, lab in types:
+            draw_edge_glyph_mp(ax, ex, ey1, glyph)
+            ax.text(ex + 34, ey1 + 4, lab, ha="left", va="center", fontsize=9, color="#333")
+            ex += 34 + len(lab) * 5.0 + 18
+        ex = 30.0
+        ax.text(ex, ey2 + 4, "Evidence:", ha="left", va="center", fontsize=9, color="#333", fontweight="bold")
+        ex += 66
+        for glyph, lab in evidence:
+            draw_edge_glyph_mp(ax, ex, ey2, glyph)
+            ax.text(ex + 34, ey2 + 4, lab, ha="left", va="center", fontsize=9, color="#333")
+            ex += 34 + len(lab) * 5.0 + 18
     if out_pdf:
         os.makedirs(os.path.dirname(os.path.abspath(out_pdf)) or ".", exist_ok=True)
         fig.savefig(out_pdf, format="pdf")
@@ -417,13 +543,15 @@ def main():
 
     positions, nat_w, nat_h, comp_boxes = layout(entities, relations, compartments)
     legend_items = spec.get("legend", {}).get("items", [])
-    # reserve bottom space so the wrapped legend is never cropped
-    nrows = 1
+    edge_types, edge_evidence = edge_legend_data(relations)
+    # reserve bottom space: color legend rows + edge/evidence legend (2 rows)
+    nrows_color = 1
     if legend_items:
         est = layout_legend(legend_items, nat_w, 0.0)
-        nrows = max(1, int(round(max(y for _, y, _ in est) / 18.0)) + 1)
-    legend_area_h = (22 + 18 * (nrows - 1) + 8) if legend_items else 0.0
-    nat_h_total = nat_h + legend_area_h
+        nrows_color = max(1, int(round(max(y for _, y, _ in est) / 18.0)) + 1)
+    color_legend_h = (22 + 18 * (nrows_color - 1) + 8) if legend_items else 0.0
+    edge_legend_h = 46.0 if (edge_types or edge_evidence) else 0.0
+    nat_h_total = nat_h + color_legend_h + edge_legend_h
 
     width_mm = (spec.get("canvas") or {}).get("width_mm", 174)
     target_w = width_mm / 25.4 * 96
@@ -432,16 +560,20 @@ def main():
     comp_boxes = [{**cb, "x": cb["x"] * scale, "y": cb["y"] * scale,
                    "w": cb["w"] * scale, "h": cb["h"] * scale} for cb in comp_boxes]
     canvas_w, canvas_h = nat_w * scale, nat_h_total * scale
-    legend_placements = layout_legend(legend_items, canvas_w, nat_h * scale + 8.0) if legend_items else []
+    color_top = nat_h * scale + 8.0
+    legend_placements = layout_legend(legend_items, canvas_w, color_top) if legend_items else []
+    edge_top = color_top + 18 * nrows_color + 6
+    edge_legend = {"types": edge_types, "evidence": edge_evidence, "top": edge_top} \
+        if (edge_types or edge_evidence) else None
 
     svg = build_svg(spec, positions, canvas_w, canvas_h, entities, relations, legend, comp_boxes,
-                    args.font, legend_placements)
+                    args.font, legend_placements, edge_legend)
     os.makedirs(os.path.dirname(os.path.abspath(args.out)) or ".", exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as f:
         f.write(svg)
 
     draw_matplotlib(spec, positions, canvas_w, canvas_h, entities, relations, legend, comp_boxes,
-                    args.pdf, args.png, args.dpi, legend_placements)
+                    args.pdf, args.png, args.dpi, legend_placements, edge_legend)
 
     report = {
         "output": args.out,

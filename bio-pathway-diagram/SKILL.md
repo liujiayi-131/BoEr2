@@ -24,12 +24,17 @@ description: 依据给定科研材料生成或编辑可复用的生物机制图/
    python3 scripts/run_pipeline.py --spec /app/work/spec.json --outdir /app/output
    ```
    内部依次执行 `validate_pathway.py`（命名/语义/拓扑硬错退出非零）→ `render_pathway.py`（分层 SVG + matplotlib PDF/PNG）→ `export_figure.py`（EPS/TIFF + 字体/DPI 检查）。
-6. **回填 result.json**：以 `assets/result-template.json` 为骨架，填入 `output_contract` 全部字段、`case_id`、实体/关系/图例清单、来源定位、不确定项与改动记录；`status` 取 success/partial/failed。
+6. **组装 result.json**：
+   ```bash
+   python3 scripts/make_result.py --case /input/case.json --spec /app/work/spec.json \
+       --outdir /app/output --result /app/output/result.json
+   ```
+   该脚本自动回填 `case_id`、`status`、`sources`、`uncertainty`、`change_log`、实体/关系/图例清单、导出检查，并**按名字自动映射 `output_contract` 各字段**（svg/pdf/png/entities/relations/legend 等）；未匹配的字段填入空值并记入 `uncertainty`。之后人工补齐脚本未覆盖的语义字段，确保 `output_contract` 全部字段非空。
 
 ## 关键规则（细节见 references/）
 
-- **命名**：基因/蛋白靠 `entity_type` 区分，图面用斜体/正体或「p53 protein / *TP53* gene」；旧名只入 `aliases`；复合物与家族用 `members`，不铺成散节点。详见 `references/naming-norms.md`。
-- **语义**：线型编码证据强度（实线 strong / 虚线 moderate / 点线 weak·speculative），箭头/端点编码关系类型（→ 激活，⊣ 抑制，●—● 结合，→P/Ub/Me/Ac 修饰，◇ 组成）。详见 `references/interaction-semantics.md`。
+- **命名**：基因/蛋白靠 `entity_type` 区分，渲染自动加**斜体（gene）／加粗（complex）／斜体加粗（family）**，旧名只入 `aliases`，复合物与家族用 `members`。详见 `references/naming-norms.md`。
+- **语义**：线型编码证据强度（实线 strong / 虚线 moderate / 点线 weak·speculative），箭头/端点编码关系类型（→ 激活，⊣ 抑制，●—● 结合，→P/Ub/Me/Ac 修饰，◇ 组成）；图底部自动生成**边类型图例 + 证据线型图例**。详见 `references/interaction-semantics.md`。
 - **拓扑**：受体在膜、配体在胞外、转录因子在核；反馈环从下游指回上游。详见 `references/pathway-topology.md`。
 - **导出**：SVG 分层 `<g>` + 可编辑 `<text>`，根 `font-family` 可换字体；PDF/PNG 由 matplotlib 生成，不依赖 cairosvg/Inkscape。详见 `references/editable-export.md`。
 
