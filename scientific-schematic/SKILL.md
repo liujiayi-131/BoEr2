@@ -87,7 +87,7 @@ description: 从科研材料（文字描述、数据表或草图）生成与编�
 | `assets/example-entity-relations.json` | 示例（示意，非正式案例答案） |
 | `references/*.md` | 各步骤详细规则 |
 
-依赖：Python 3；渲染导出用 `cairosvg`（SVG→PDF/PNG）+ `pdftocairo`（EPS）+ `Pillow`（TIFF）；字体嵌入检查用 `pdffonts`。缺失时报错退出非零，按说明 `pip install cairosvg Pillow`。
+依赖：Python 3 + `matplotlib`（生成可编辑 SVG + PDF + PNG）+ `Pillow`（TIFF）+ `pdftocairo`（EPS）+ `pdffonts`（字体嵌入检查）。**不依赖 cairosvg/Inkscape**，运行时只需这些标准库与 poppler。缺失时报错退出非零。
 
 ## 最小调用示例（示意，非正式案例答案）
 

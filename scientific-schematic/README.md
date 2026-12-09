@@ -38,4 +38,4 @@ python3 scripts/render_schematic.py --spec spec.json --out figure.svg
 python3 scripts/export_figure.py --svg figure.svg --outdir out/ --width-mm 174 --dpi 600
 ```
 
-依赖：Python 3 + `cairosvg`（SVG→PDF/PNG）+ `Pillow`（TIFF）+ `pdftocairo`/`pdffonts`（EPS/字体检查）。
+依赖：Python 3 + `matplotlib`（SVG/PDF/PNG）+ `Pillow`（TIFF）+ `pdftocairo`/`pdffonts`（EPS/字体检查）。不依赖 cairosvg/Inkscape。

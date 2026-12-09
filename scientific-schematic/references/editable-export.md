@@ -11,11 +11,13 @@
 
 | 格式 | 用途 | 做法 |
 |-|-|-|
-| SVG | 可编辑源 | render_schematic 直接产出 |
-| PDF | 矢量投稿 | cairosvg svg2pdf（字体嵌入/子集） |
-| PNG | 预览/位图 | cairosvg svg2png，按目标物理宽度×DPI 缩放 |
+| SVG | 可编辑源 | render_schematic 手写分层 SVG（`<g>` + `<text>`） |
+| PDF | 矢量投稿 | matplotlib 同一布局直出（字体嵌入/子集） |
+| PNG | 预览/位图 | matplotlib 按目标物理宽度×DPI 直出 |
 | TIFF | 印刷/期刊 | PNG → Pillow 存 TIFF，LZW 压缩，写 DPI，可转 CMYK |
 | EPS | 老刊投稿 | PDF → pdftocairo -eps |
+
+**不依赖 cairosvg/Inkscape**：PDF/PNG 由 matplotlib 从同一布局生成，EPS/TIFF 由 poppler/Pillow 生成，运行时只需这些标准工具。
 
 ## 期刊参数检查（自动记录到 export_report.json）
 

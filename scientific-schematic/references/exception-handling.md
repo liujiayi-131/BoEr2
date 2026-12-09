@@ -10,7 +10,7 @@
 | 实体无 source.ref | validate 告警；补定位或删除该实体 |
 | 关系 from/to 指向不存在实体 | hard error，先补实体再渲染 |
 | 字体缺失 | SVG 是文本元素+font-family，用系统可用字体替换（改 font-family），重导出查缺字 |
-| 导出工具缺失（cairosvg/pdftocairo） | 单项格式跳过并在 export_report 记录缺失；已有格式不受影响 |
+| 导出工具缺失（pdftocairo/pdffonts/Pillow） | 单项格式跳过并在 export_report 记录缺失；已有格式不受影响 |
 | SVG→PDF 字体未嵌入 | pdffonts 检出未嵌入 → 换字体或换导出后端，重查 |
 | 渲染/导出崩溃 | 保留已产出的部分文件，status=partial，change_log 记录失败步骤 |
 

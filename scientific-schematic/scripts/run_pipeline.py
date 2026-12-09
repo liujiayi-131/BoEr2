@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""One-command pipeline: entity-relation spec -> editable SVG -> journal exports -> report.
+"""One-command pipeline: entity-relation spec -> editable SVG + PDF/PNG -> EPS/TIFF -> report.
 
 Usage:
     python3 run_pipeline.py --spec spec.json --outdir out/ [--width-mm 174] [--dpi 600]
 
-Runs: validate_diagram (structural + legend-data + evidence) -> render_schematic
-(layered editable SVG) -> export_figure (PDF/PNG/TIFF/EPS + compliance checks), then writes
-pipeline_report.json combining the three reports and the file inventory.
-Exits nonzero if validation has hard errors or rendering/export fails.
+Runs validate_diagram -> render_schematic (hand-written editable SVG + matplotlib PDF/PNG)
+-> export_figure (EPS from PDF via pdftocairo, TIFF from PNG via Pillow, compliance checks),
+then writes pipeline_report.json combining the reports and the file inventory.
+No cairosvg/Inkscape required.
 """
 import argparse
 import json
@@ -23,14 +23,12 @@ def _script(name):
 
 
 def _run(args):
-    # validate_diagram returns 1 for fixable issues, 2 for hard errors; treat both as
-    # "captured, decide below" rather than raising.
     return subprocess.run([sys.executable] + args, capture_output=True, text=True)
 
 
-def _json_or_none(stdout):
+def _json_or_none(s):
     try:
-        return json.loads(stdout)
+        return json.loads(s)
     except Exception:
         return None
 
@@ -45,6 +43,8 @@ def main():
 
     os.makedirs(args.outdir, exist_ok=True)
     svg = os.path.join(args.outdir, "figure.svg")
+    pdf = os.path.join(args.outdir, "figure.pdf")
+    png = os.path.join(args.outdir, "figure.png")
     report = {"spec": args.spec, "outdir": args.outdir, "steps": {}}
 
     # 1) validate
@@ -54,21 +54,22 @@ def main():
     if p.returncode == 2:
         print("ERROR: hard schema errors (see report)"); sys.exit(2)
 
-    # 2) render editable SVG
+    # 2) render editable SVG + matplotlib PDF/PNG
     p = _run([_script("render_schematic.py"), "--spec", args.spec, "--out", svg,
+              "--pdf", pdf, "--png", png, "--dpi", str(args.dpi),
               "--report", os.path.join(args.outdir, "render_report.json")])
     if p.returncode != 0:
         print("ERROR: render failed\n%s" % p.stderr[-1500:]); sys.exit(1)
     report["steps"]["render"] = {"svg": svg, "stdout": p.stdout.strip()}
 
-    # 3) export + compliance checks
-    p = _run([_script("export_figure.py"), "--svg", svg, "--outdir", args.outdir,
+    # 3) EPS + TIFF + compliance checks
+    p = _run([_script("export_figure.py"), "--pdf", pdf, "--png", png, "--outdir", args.outdir,
               "--width-mm", str(args.width_mm), "--dpi", str(args.dpi)])
     if p.returncode != 0:
         report["steps"]["export"] = {"error": p.stderr[-1500:]}
     else:
-        rep_path = os.path.join(args.outdir, "export_report.json")
-        report["steps"]["export"] = _json_or_none(open(rep_path).read()) if os.path.exists(rep_path) else {}
+        rep = os.path.join(args.outdir, "export_report.json")
+        report["steps"]["export"] = _json_or_none(open(rep).read()) if os.path.exists(rep) else {}
 
     # 4) consolidate
     report["files"] = sorted(os.path.relpath(os.path.join(r, f), args.outdir)
@@ -77,7 +78,6 @@ def main():
     with open(rpath, "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=1)
     print("pipeline done -> %s" % rpath)
-    print("svg -> %s" % svg)
 
 
 if __name__ == "__main__":
