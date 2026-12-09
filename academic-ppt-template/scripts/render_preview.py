@@ -8,6 +8,7 @@ Requires: libreoffice (soffice), pdftoppm, pdftotext.
 Exits nonzero if any required helper is missing or if rendering fails.
 """
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -33,6 +34,7 @@ def main():
     ap.add_argument("--pptx", required=True)
     ap.add_argument("--outdir", required=True)
     ap.add_argument("--dpi", type=int, default=120)
+    ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
     if not os.path.exists(args.pptx):
@@ -75,13 +77,17 @@ def main():
         n_pdf_pages = _count_pdf_pages(pdf)
     except Exception:
         n_pdf_pages = len(pngs) or None
-    print(json_summary := {
+    summary = {
         "pdf": pdf,
         "png_count": len(pngs),
         "text_readback": txt,
         "pdf_pages": n_pdf_pages,
         "blank_pages": blank_pages,
-    })
+    }
+    if args.json:
+        print(json.dumps(summary, ensure_ascii=False))
+    else:
+        print(summary)
     if blank_pages:
         print("WARN: blank page(s) with no text: %s" % blank_pages, file=sys.stderr)
     sys.stdout.flush()

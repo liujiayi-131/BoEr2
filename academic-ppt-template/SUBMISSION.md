@@ -25,7 +25,9 @@
 
 输入：论文 PDF、模板 PPTX、数据表/图片、`case.json`。输出：可编辑 PPTX + PDF/PNG 预览 + 页级证据映射 + 模板套用/一致性校验记录 + `result.json`。适用：论文+模板组合成渲染一致、可继续编辑的演示稿。不负责：论文精读、科研绘图素材生产、PPT 软件开发。
 
-目录结构：`SKILL.md`、`references/`（template-application、figure-adaptation、batch-consistency、layout-constraints、font-color 等 11 份规则）、`scripts/`（inspect_template、fit_image、check_consistency、build_pptx、render_preview、validate_outline）、`assets/`（outline/result 结构定义与示例）。
+目录结构：`SKILL.md`、`references/`（template-application、figure-adaptation、batch-consistency、layout-constraints、font-color 等 11 份规则）、`scripts/`（run_pipeline 一键链路、inspect_template、fit_image、check_consistency、build_pptx、render_preview、validate_outline）、`assets/`（outline/result 结构定义与示例）。
+
+`run_pipeline.py` 把四个确定性步骤（读模板→生成→一致性校验→渲染质检）串成一次调用，输出 `pipeline_report.json` 汇总模板套用/图表适配/一致性/渲染四段记录；`build_pptx.py` 真实写入 title/body/picture 占位符（继承主题字体色）、按容器 contain/cover 等比缩放或裁切图表、图注紧跟图下方，并输出每页 `layout_map` 与图表 fit 决策。
 
 ## 好效果
 

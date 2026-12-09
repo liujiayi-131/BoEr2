@@ -55,7 +55,7 @@ def _theme_fonts_colors(path):
                     "latin": latin.get("typeface") if latin is not None else None,
                     "ea": ea.get("typeface") if ea is not None else None,
                 }
-            clr = root.find(".//a:colorScheme", NS)
+            clr = root.find(".//a:clrScheme", NS)
             if clr is not None:
                 for child in clr:
                     tag = child.tag.split("}")[1]

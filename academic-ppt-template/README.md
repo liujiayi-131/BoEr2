@@ -20,7 +20,7 @@
 SKILL.md                  主流程（8 步）+ 决策规则 + 自查清单
 SUBMISSION.md             好任务/好作品/好效果
 references/               template-application / figure-adaptation / batch-consistency / layout-constraints / font-color 等 11 份规则
-scripts/                  inspect_template / fit_image / check_consistency / build_pptx / render_preview / validate_outline
+scripts/                  run_pipeline / inspect_template / fit_image / check_consistency / build_pptx / render_preview / validate_outline
 assets/                   outline-schema / result-template（含 template_application/consistency_check）/ example-outline
 ```
 
@@ -29,11 +29,15 @@ assets/                   outline-schema / result-template（含 template_applic
 运行时遵守 Harbor 契约：读 `/input/case.json` 与 `/input/task.md`，产出可编辑 PPTX + PDF/PNG 预览 + `result.json`（含模板套用/一致性校验记录）。
 
 ```bash
-python3 scripts/inspect_template.py --template template.pptx        # 读母版/版式/占位符/主题字体色
+# 一键完整链路：读模板 -> 生成(真套占位符+图表等比) -> 一致性校验 -> 渲染质检
+python3 scripts/run_pipeline.py --outline outline.json --template template.pptx --outdir out/
+
+# 或分步
+python3 scripts/inspect_template.py --template template.pptx --json    # 读母版/版式/占位符/主题字体色
 python3 scripts/fit_image.py --image fig3.png --width 7.5 --height 4.5 --mode contain
-python3 scripts/build_pptx.py --outline outline.json --template template.pptx --out slides.pptx
-python3 scripts/check_consistency.py --pptx slides.pptx             # 全册一致性校验
-python3 scripts/render_preview.py --pptx slides.pptx --outdir preview
+python3 scripts/build_pptx.py --outline outline.json --template template.pptx --out slides.pptx --report build_report.json
+python3 scripts/check_consistency.py --pptx slides.pptx                # 分组一致性校验
+python3 scripts/render_preview.py --pptx slides.pptx --outdir preview --json
 ```
 
 依赖：Python 3 + `python-pptx` + `Pillow`；渲染用 LibreOffice + `pdftotext`/`pdftoppm`。
