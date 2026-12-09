@@ -11,7 +11,7 @@
 | 标签过长 | 缩短/旋转刻度标签，或换行；不缩到不可读 |
 | 字体缺失/中文方框 | 自动选 CJK 字体；仍缺则 uncertainty 记录，换字体重导出 |
 | 颜色重复（图例错配） | validate 报 duplicate colors，改配色 |
-| 导出工具缺失（cairosvg/pdftocairo） | 单项格式跳过并记录，已有格式不受影响 |
+| 导出工具缺失（pdftocairo/pdffonts/Pillow） | 单项格式跳过并记录，已有格式不受影响 |
 | SVG→PDF 字体未嵌入 | pdffonts 检出未嵌入 → 换字体或后端，重查 |
 | 渲染/导出崩溃 | 保留已产出部分，status=partial，change_log 记录失败步骤 |
 

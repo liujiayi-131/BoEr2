@@ -13,7 +13,7 @@
 |-|-|-|
 | SVG | 可编辑源 | render_chart 直接产出 |
 | PNG | 预览/位图 | render_chart 按 DPI 直出（或用 export_figure 从 SVG 出） |
-| PDF | 矢量投稿 | cairosvg svg2pdf（字体嵌入/子集） |
+| PDF | 矢量投稿 | matplotlib 直出（字体嵌入/子集） |
 | TIFF | 印刷/期刊 | PNG → Pillow 存 TIFF，LZW，可转 CMYK |
 | EPS | 老刊投稿 | PDF → pdftocairo -eps |
 

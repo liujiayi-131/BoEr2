@@ -38,4 +38,4 @@ python3 scripts/render_chart.py --spec spec.json --out figure.svg --png figure.p
 python3 scripts/export_figure.py --svg figure.svg --outdir out/ --width-mm 174 --dpi 600
 ```
 
-依赖：Python 3 + `matplotlib` + `cairosvg` + `Pillow` + `pdftocairo`/`pdffonts`。
+依赖：Python 3 + `matplotlib`（SVG/PDF/PNG）+ `Pillow`（TIFF）+ `pdftocairo`/`pdffonts`（EPS/字体检查）。不依赖 cairosvg。

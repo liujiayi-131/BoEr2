@@ -43,6 +43,7 @@ def main():
     os.makedirs(args.outdir, exist_ok=True)
     svg = os.path.join(args.outdir, "figure.svg")
     png = os.path.join(args.outdir, "figure.png")
+    pdf = os.path.join(args.outdir, "figure.pdf")
     report = {"spec": args.spec, "outdir": args.outdir, "steps": {}}
 
     # 1) validate
@@ -52,15 +53,15 @@ def main():
     if p.returncode == 2:
         print("ERROR: hard schema errors (see report)"); sys.exit(2)
 
-    # 2) render editable SVG + PNG + data mapping
+    # 2) render editable SVG + PNG + PDF (matplotlib) + data mapping
     p = _run([_script("render_chart.py"), "--spec", args.spec, "--out", svg, "--png", png,
-              "--report", os.path.join(args.outdir, "data_mapping.json")])
+              "--pdf", pdf, "--report", os.path.join(args.outdir, "data_mapping.json")])
     if p.returncode != 0:
         print("ERROR: render failed\n%s" % p.stderr[-1500:]); sys.exit(1)
     report["steps"]["render"] = {"svg": svg, "stdout": p.stdout.strip()}
 
-    # 3) export + compliance checks (SVG -> PDF/TIFF/EPS)
-    p = _run([_script("export_figure.py"), "--svg", svg, "--outdir", args.outdir,
+    # 3) EPS + TIFF + compliance checks (from PDF/PNG via poppler/Pillow, no cairosvg)
+    p = _run([_script("export_figure.py"), "--pdf", pdf, "--png", png, "--outdir", args.outdir,
               "--width-mm", str(args.width_mm), "--dpi", str(args.dpi)])
     if p.returncode != 0:
         report["steps"]["export"] = {"error": p.stderr[-1500:]}

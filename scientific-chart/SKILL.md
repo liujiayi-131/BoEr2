@@ -88,7 +88,7 @@ description: 从表格、统计结果或实验记录生成与编辑科研数据�
 | `assets/example-chart.json` | 示例（示意，非正式案例答案） |
 | `references/*.md` | 各步骤详细规则 |
 
-依赖：Python 3 + `matplotlib`（出图）+ `cairosvg`（SVG→PDF）+ `pdftocairo`（EPS）+ `Pillow`（TIFF）+ `pdffonts`（字体检查）。缺失时报错退出非零，按说明 `pip install cairosvg`。
+依赖：Python 3 + `matplotlib`（生成可编辑 SVG + PDF + PNG）+ `Pillow`（TIFF）+ `pdftocairo`（EPS）+ `pdffonts`（字体检查）。**不依赖 cairosvg/Inkscape**。缺失时报错退出非零。
 
 ## 最小调用示例（示意，非正式案例答案）
 

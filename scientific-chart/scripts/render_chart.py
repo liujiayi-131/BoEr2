@@ -153,6 +153,7 @@ def main():
     ap.add_argument("--spec", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--png", default=None)
+    ap.add_argument("--pdf", default=None)
     ap.add_argument("--report", default=None)
     args = ap.parse_args()
 
@@ -188,6 +189,8 @@ def main():
     png_path = args.png
     if png_path:
         fig.savefig(png_path, format="png", dpi=dpi, transparent=bool(export.get("transparent", False)))
+    if args.pdf:
+        fig.savefig(args.pdf, format="pdf")
     plt.close(fig)
 
     rpath = args.report or args.out + ".mapping.json"
