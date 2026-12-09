@@ -1,0 +1,38 @@
+{
+  "case_id": "",
+  "status": "success",
+  "sources": [],
+  "uncertainty": [],
+  "change_log": [],
+  "figure": {
+    "figure_type": "graphical_abstract",
+    "title": "",
+    "editable_source": "outputs/figure.svg",
+    "exports": {
+      "pdf": "outputs/figure.pdf",
+      "png": "outputs/figure.png",
+      "eps": "outputs/figure.eps",
+      "tiff": "outputs/figure.tiff"
+    },
+    "canvas": {"width_mm": 174, "dpi": 600}
+  },
+  "panels": [
+    {"id": "", "title": "", "role": "question", "keypoint": "", "on_figure": "", "caption_only": ""}
+  ],
+  "entities": [
+    {"id": "", "label": "", "entity_type": "", "panel": "", "encoding": {"field": "", "value": 0},
+     "source": {"ref": "", "verbatim": ""}}
+  ],
+  "relations": [
+    {"id": "", "from": "", "to": "", "type": "arrow", "label": "",
+     "source": {"ref": "", "verbatim": ""}}
+  ],
+  "data_encoding": [
+    {"channel": "color", "field": "", "unit": "", "palette": "viridis", "min": 0, "max": 1,
+     "colorblind_safe": true, "grayscale_safe": true}
+  ],
+  "legend": {"items": []},
+  "caption": "",
+  "validation": {"hard_errors": [], "issues": []},
+  "export_report": {}
+}

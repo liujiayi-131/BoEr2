@@ -1,0 +1,88 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Graphical abstract spec",
+  "type": "object",
+  "required": ["case_id", "panels", "entities"],
+  "properties": {
+    "case_id": {"type": "string"},
+    "figure_type": {"type": "string", "enum": ["graphical_abstract"]},
+    "title": {"type": "string"},
+    "caption": {"type": "string", "description": "图注：只放不进图面的信息（条件、缩写、统计说明）"},
+    "panels": {
+      "type": "array",
+      "description": "面板—要点映射：每面板含角色（问题/方法/结果/结论）、要点、图面 vs 图注分工",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "role", "keypoint"],
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string", "description": "面板标题"},
+          "role": {"type": "string", "enum": ["question", "method", "result", "conclusion"]},
+          "keypoint": {"type": "string", "description": "要点（图上呈现）"},
+          "on_figure": {"type": "string", "description": "必须上图的内容"},
+          "caption_only": {"type": "string", "description": "只能进图注的内容"},
+          "col": {"type": "integer"}, "row": {"type": "integer"}
+        }
+      }
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "panel"],
+        "properties": {
+          "id": {"type": "string"},
+          "label": {"type": "string"},
+          "entity_type": {"type": "string", "enum": ["molecule", "cell", "tissue", "material", "device", "sample", "process", "result", "condition"]},
+          "panel": {"type": "string", "description": "所属面板 id"},
+          "shape": {"type": "string", "enum": ["rounded", "rect", "circle", "ellipse", "diamond", "hexagon", "parallelogram"]},
+          "category": {"type": "string"},
+          "encoding": {"type": "object", "description": "数据编码：field 引用 data_encoding 里的字段，value 为数值",
+                       "properties": {"field": {"type": "string"}, "value": {"type": "number"}}},
+          "source": {"type": "object", "properties": {"ref": {"type": "string"}, "verbatim": {"type": "string"}}}
+        }
+      }
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "to"],
+        "properties": {
+          "id": {"type": "string"},
+          "from": {"type": "string"},
+          "to": {"type": "string"},
+          "type": {"type": "string", "enum": ["arrow", "inhibit", "contain", "causal"]},
+          "label": {"type": "string"},
+          "source": {"type": "object", "properties": {"ref": {"type": "string"}, "verbatim": {"type": "string"}}}
+        }
+      }
+    },
+    "data_encoding": {
+      "type": "array",
+      "description": "视觉通道 → 数据字段映射；channel 为 color/brightness/length/area",
+      "items": {
+        "type": "object",
+        "required": ["channel", "field", "unit"],
+        "properties": {
+          "channel": {"type": "string", "enum": ["color", "brightness", "length", "area"]},
+          "field": {"type": "string"},
+          "unit": {"type": "string"},
+          "palette": {"type": "string", "description": "color 用连续色（默认 viridis）；categorical 用 okabe"},
+          "min": {"type": "number"}, "max": {"type": "number"},
+          "colorblind_safe": {"type": "boolean"}, "grayscale_safe": {"type": "boolean"},
+          "source": {"type": "object", "properties": {"ref": {"type": "string"}, "verbatim": {"type": "string"}}}
+        }
+      }
+    },
+    "legend": {
+      "type": "object",
+      "properties": {
+        "items": {"type": "array", "items": {"type": "object", "required": ["category", "label", "color"],
+                  "properties": {"category": {"type": "string"}, "label": {"type": "string"}, "color": {"type": "string"}}}}
+      }
+    },
+    "canvas": {"type": "object", "properties": {"width_mm": {"type": "number"}, "height_mm": {"type": "number"}, "grid": {"type": "array", "items": {"type": "integer"}}}},
+    "export": {"type": "object", "properties": {"width_mm": {"type": "number"}, "dpi": {"type": "integer"}, "color_space": {"type": "string"}, "transparent": {"type": "boolean"}}}
+  }
+}
