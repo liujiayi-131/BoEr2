@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Source-value chart spec",
+  "description": "科研数据图表规格：图型、x 轴、系列（含数据值与 data_ref 溯源）、面板、图例与导出参数，供 render_chart.py 生成可编辑 SVG/PNG 与源数据映射。",
+  "type": "object",
+  "required": ["case_id", "chart_type"],
+  "properties": {
+    "case_id": {"type": "string"},
+    "chart_type": {"type": "string", "enum": ["bar", "line", "scatter", "box", "heatmap", "multi_panel"]},
+    "title": {"type": "string"},
+    "canvas": {"type": "object", "properties": {"width_mm": {"type": "number"}, "height_mm": {"type": "number"}}},
+    "x": {
+      "type": "object",
+      "properties": {
+        "label": {"type": "string"},
+        "unit": {"type": "string"},
+        "values": {"type": "array"},
+        "source": {"type": "object", "properties": {"field": {"type": "string"}, "table": {"type": "string"}}}
+      }
+    },
+    "y_axis": {
+      "type": "object",
+      "properties": {"label": {"type": "string"}, "unit": {"type": "string"}}
+    },
+    "series": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "y", "data_ref"],
+        "properties": {
+          "id": {"type": "string"},
+          "label": {"type": "string", "description": "图例显示名"},
+          "color": {"type": "string", "description": "图元颜色，同图内须唯一"},
+          "marker": {"type": "string", "description": "散点/折线标记形状"},
+          "linestyle": {"type": "string"},
+          "y": {"type": "array", "description": "数值；散点/箱线见具体图型"},
+          "yerr": {"type": "array", "description": "误差线长度，含义见 annotation.error_bars"},
+          "x": {"type": "array", "description": "散点的 x 值"},
+          "data_ref": {
+            "type": "object",
+            "required": ["field"],
+            "properties": {"field": {"type": "string"}, "rows": {"type": "array", "items": {"type": "integer"}},
+                           "table": {"type": "string"}, "unit": {"type": "string"}}
+          }
+        }
+      }
+    },
+    "matrix": {"type": "array", "description": "热图二维矩阵"},
+    "row_labels": {"type": "array"},
+    "col_labels": {"type": "array"},
+    "cmap": {"type": "string"},
+    "colorbar": {"type": "boolean"},
+    "panels": {"type": "array", "description": "multi_panel 的子面板，每个为单图规格"},
+    "legend": {"type": "object", "properties": {"show": {"type": "boolean"}, "position": {"type": "string"}}},
+    "annotation": {
+      "type": "object",
+      "properties": {
+        "error_bars": {"type": "string", "description": "SD/SE/CI 等误差线含义"},
+        "sample_size": {"type": "string"},
+        "significance": {"type": "string"}
+      }
+    },
+    "export": {
+      "type": "object",
+      "properties": {
+        "width_mm": {"type": "number"},
+        "dpi": {"type": "number"},
+        "color_space": {"type": "string", "enum": ["rgb", "cmyk"]},
+        "transparent": {"type": "boolean"}
+      }
+    }
+  }
+}

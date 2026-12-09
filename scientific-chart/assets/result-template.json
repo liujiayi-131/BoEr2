@@ -1,0 +1,29 @@
+{
+  "$comment": "result.json 标准结构模板（示意）。正式运行时以 case.json 的 output_contract 为准并合并；本模板字段为兜底。",
+  "case_id": "demo-case",
+  "status": "success",
+  "status_note": "可编辑源文件与导出件均完整",
+  "figure": {
+    "chart_type": "bar",
+    "title": "",
+    "editable_source": "outputs/figure.svg",
+    "exports": {"pdf": "outputs/figure.pdf", "png": "outputs/figure.png",
+                "tiff": "outputs/figure.tiff", "eps": "outputs/figure.eps"},
+    "canvas_mm": {"width": 174, "height": 90}
+  },
+  "data_mapping": [
+    {"id": "S1", "label": "", "color": "", "marker": "",
+     "values": [], "yerr": [], "data_ref": {"field": "", "rows": [], "table": "", "unit": ""}}
+  ],
+  "annotation": {"error_bars": "", "sample_size": "", "significance": null,
+                 "x_unit": "", "y_unit": ""},
+  "export_checks": {
+    "width_mm": 174, "dpi": 600, "color_space": "rgb", "transparent": false,
+    "pdf_font_embedded": true, "png_meets_dpi": true, "issues": []
+  },
+  "sources": ["data table path"],
+  "uncertainty": [],
+  "change_log": [
+    {"version": "v1", "what": "", "why": "", "elements": [], "rolled_back_from": null}
+  ]
+}

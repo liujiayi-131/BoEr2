@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""Render a source-value chart spec (JSON) to an editable SVG + a raster PNG, and emit a
+source-data mapping report.
+
+Usage:
+    python3 render_chart.py --spec spec.json --out figure.svg --png figure.png \
+        [--report data_mapping.json]
+
+Chart types: bar, line, scatter, box, heatmap, multi_panel (see assets/chart-schema.json).
+Every series carries color/marker (glyph) and data_ref {field, rows, table, unit}, so the
+output can be traced back to source data. Exits nonzero on error.
+"""
+import argparse
+import json
+import os
+import sys
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib import font_manager as fm  # noqa: E402
+
+# CJK-capable font so Chinese labels don't render as boxes
+_CJK = ["Noto Sans CJK SC", "Noto Sans CJK JP", "Noto Serif CJK JP", "Droid Sans Fallback",
+        "WenQuanYi Zen Hei", "SimHei", "Microsoft YaHei", "Source Han Sans SC"]
+_avail = {f.name for f in fm.fontManager.ttflist}
+for _f in _CJK:
+    if _f in _avail:
+        matplotlib.rcParams["font.family"] = _f
+        break
+matplotlib.rcParams["axes.unicode_minus"] = False
+# editable text in SVG (text elements, not paths)
+matplotlib.rcParams["svg.fonttype"] = "none"
+
+
+def _mm_in(mm):
+    return mm / 25.4
+
+
+def _series_meta(s, x_values, mapping):
+    mapping.append({
+        "id": s.get("id", "?"),
+        "label": s.get("label", ""),
+        "color": s.get("color"),
+        "marker": s.get("marker"),
+        "linestyle": s.get("linestyle", "-"),
+        "x_values": x_values if x_values is not None else s.get("x"),
+        "values": s.get("y"),
+        "yerr": s.get("yerr"),
+        "data_ref": s.get("data_ref", {}),
+    })
+
+
+def render_single(ax, spec, mapping):
+    """Render one panel (bar/line/scatter/box/heatmap) into ax; append glyph->data mapping."""
+    ct = spec.get("chart_type", "bar")
+    series = spec.get("series", [])
+    x = spec.get("x", {})
+    x_values = x.get("values")
+
+    if ct == "bar":
+        import numpy as np
+        n = len(x_values or [])
+        if n == 0 or not series:
+            raise ValueError("bar chart needs x.values and series")
+        xs = np.arange(n)
+        width = 0.8 / len(series)
+        for i, s in enumerate(series):
+            y = s.get("y")
+            if y is None or len(y) != n:
+                raise ValueError("series '%s' y length must match x" % s.get("id"))
+            pos = xs + i * width - (len(series) - 1) * width / 2
+            ax.bar(pos, y, width, yerr=s.get("yerr"), label=s.get("label"),
+                   color=s.get("color"), capsize=3,
+                   error_kw={"elinewidth": 1, "ecolor": "#333"})
+            _series_meta(s, x_values, mapping)
+        ax.set_xticks(xs)
+        ax.set_xticklabels([str(v) for v in x_values])
+    elif ct == "line":
+        import numpy as np
+        if isinstance(x_values, (list, tuple)) and x_values and all(isinstance(v, (int, float)) for v in x_values):
+            xs = np.asarray(x_values, dtype=float)
+        else:
+            xs = np.arange(len(x_values or [0]))
+        for s in series:
+            y = s.get("y")
+            if y is None:
+                raise ValueError("series '%s' missing y" % s.get("id"))
+            if s.get("yerr") is not None:
+                ax.errorbar(xs, y, yerr=s["yerr"], marker=s.get("marker", "o"),
+                            color=s.get("color"), linestyle=s.get("linestyle", "-"),
+                            label=s.get("label"), capsize=3)
+            else:
+                ax.plot(xs, y, marker=s.get("marker", "o"), color=s.get("color"),
+                        linestyle=s.get("linestyle", "-"), label=s.get("label"))
+            _series_meta(s, x_values, mapping)
+        if x_values and not all(isinstance(v, (int, float)) for v in x_values):
+            ax.set_xticks(range(len(x_values)))
+            ax.set_xticklabels([str(v) for v in x_values])
+    elif ct == "scatter":
+        for s in series:
+            if s.get("x") is None or s.get("y") is None:
+                raise ValueError("scatter series '%s' needs x and y" % s.get("id"))
+            ax.scatter(s["x"], s["y"], color=s.get("color"), marker=s.get("marker", "o"),
+                       label=s.get("label"))
+            _series_meta(s, None, mapping)
+    elif ct == "box":
+        data = [s.get("y") for s in series]
+        labels = [s.get("label", "") for s in series]
+        colors = [s.get("color") for s in series]
+        bp = ax.boxplot(data, labels=labels, patch_artist=True, showmeans=False)
+        for patch, c in zip(bp["boxes"], colors):
+            if c:
+                patch.set_facecolor(c)
+        for s in series:
+            _series_meta(s, None, mapping)
+    elif ct == "heatmap":
+        m = spec.get("matrix")
+        if m is None:
+            raise ValueError("heatmap needs matrix")
+        im = ax.imshow(m, aspect="auto", cmap=spec.get("cmap", "viridis"))
+        col = spec.get("col_labels", [])
+        row = spec.get("row_labels", [])
+        ax.set_xticks(range(len(col))); ax.set_xticklabels([str(c) for c in col])
+        ax.set_yticks(range(len(row))); ax.set_yticklabels([str(r) for r in row])
+        if spec.get("colorbar", True):
+            ax.figure.colorbar(im, ax=ax)
+        mapping.append({"chart_type": "heatmap", "matrix": m, "row_labels": row,
+                        "col_labels": col, "data_ref": spec.get("data_ref", {})})
+    else:
+        raise ValueError("unknown chart_type '%s'" % ct)
+
+    ax.set_xlabel(_label(x.get("label"), x.get("unit")))
+    if ct != "heatmap":
+        ax.set_ylabel(_label(spec.get("y_axis", {}).get("label", ""),
+                             spec.get("y_axis", {}).get("unit", "")))
+    if spec.get("title"):
+        ax.set_title(spec["title"])
+    if series and spec.get("legend", {}).get("show", True):
+        ax.legend(loc=spec.get("legend", {}).get("position", "best"), frameon=False)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+
+
+def _label(text, unit):
+    if not text:
+        return ""
+    return "%s (%s)" % (text, unit) if unit else text
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--spec", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--png", default=None)
+    ap.add_argument("--report", default=None)
+    args = ap.parse_args()
+
+    with open(args.spec, encoding="utf-8") as f:
+        spec = json.load(f)
+
+    canvas = spec.get("canvas", {})
+    w_in = _mm_in(canvas.get("width_mm", 174))
+    h_in = _mm_in(canvas.get("height_mm", 90))
+    export = spec.get("export", {})
+    dpi = export.get("dpi", 600)
+
+    mapping = []
+    if spec.get("chart_type") == "multi_panel":
+        panels = spec.get("panels", [])
+        n = len(panels)
+        cols = int(n ** 0.5) or 1
+        rows = (n + cols - 1) // cols
+        fig, axes = plt.subplots(rows, cols, figsize=(w_in, h_in), squeeze=False)
+        for ax, p in zip(axes.flat, panels):
+            render_single(ax, p, mapping)
+        for ax in axes.flat[len(panels):]:
+            ax.axis("off")
+        fig.suptitle(spec.get("title", ""))
+        fig.tight_layout()
+    else:
+        fig, ax = plt.subplots(figsize=(w_in, h_in))
+        render_single(ax, spec, mapping)
+        fig.tight_layout()
+
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)) or ".", exist_ok=True)
+    fig.savefig(args.out, format="svg", transparent=bool(export.get("transparent", False)))
+    png_path = args.png
+    if png_path:
+        fig.savefig(png_path, format="png", dpi=dpi, transparent=bool(export.get("transparent", False)))
+    plt.close(fig)
+
+    rpath = args.report or args.out + ".mapping.json"
+    report = {
+        "output": args.out,
+        "chart_type": spec.get("chart_type"),
+        "series": mapping,
+        "x": spec.get("x", {}),
+    }
+    with open(rpath, "w", encoding="utf-8") as f:
+        json.dump(report, f, ensure_ascii=False, indent=1)
+    print("Wrote %s (%s, %d series)" % (args.out, spec.get("chart_type"), len(mapping)))
+    print("Mapping -> %s" % rpath)
+
+
+if __name__ == "__main__":
+    main()

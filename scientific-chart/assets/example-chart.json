@@ -1,0 +1,21 @@
+{
+  "$comment": "示意数据图表规格（示例）。数值为占位符，非正式案例答案。",
+  "case_id": "demo-case",
+  "chart_type": "bar",
+  "title": "Fig. 2. 示例：不同温度下两种方法的转化率",
+  "canvas": {"width_mm": 174, "height_mm": 90},
+  "x": {"label": "Temperature", "unit": "K", "values": ["280", "300", "320"],
+        "source": {"field": "temperature", "table": "Table 2"}},
+  "y_axis": {"label": "Conversion", "unit": "%"},
+  "series": [
+    {"id": "S1", "label": "New method", "color": "#4F81BD", "marker": "o",
+     "y": [82, 88, 85], "yerr": [2, 2, 2],
+     "data_ref": {"field": "conversion_new", "rows": [1, 2, 3], "table": "Table 2", "unit": "%"}},
+    {"id": "S2", "label": "Baseline", "color": "#C0504D", "marker": "s",
+     "y": [60, 62, 63], "yerr": [1, 1, 1],
+     "data_ref": {"field": "conversion_base", "rows": [1, 2, 3], "table": "Table 2", "unit": "%"}}
+  ],
+  "legend": {"show": true, "position": "upper right"},
+  "annotation": {"error_bars": "SD", "sample_size": "n=3", "significance": null},
+  "export": {"width_mm": 174, "dpi": 600, "color_space": "rgb", "transparent": false}
+}
