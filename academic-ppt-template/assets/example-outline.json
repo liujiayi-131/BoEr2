@@ -1,0 +1,72 @@
+{
+  "$comment": "示例大纲（示意）。展示模板版式映射、图表适配与批量一致性相关的页结构。数值/编号为占位符，非正式案例答案。",
+  "case_id": "demo-case",
+  "title": "示例：某方法在给定条件下提升某指标",
+  "goal": {
+    "type": "correctness",
+    "objective": "评审认可结果可复现，且整册套用指定模板、版式一致",
+    "target_slides": 6,
+    "target_duration": 8,
+    "conclusion_strength": "moderate"
+  },
+  "audience": {
+    "type": "reviewer",
+    "prior_knowledge": "mid",
+    "concerns": ["结果可复现性", "模板套用完整性"],
+    "background_ratio": 0.15,
+    "terminology_scope": "关键术语给一句括注",
+    "evidence_depth": "full"
+  },
+  "qa": [
+    {"question": "结果可重复吗？", "ref_slide": 4, "backup_slide": "无", "answer_line": "n=3，SD ±2%（§3.2）。"}
+  ],
+  "duration_min": 8,
+  "max_slides": 6,
+  "narrative": {
+    "research_question": "如何在不提高成本的条件下提升某反应转化率？",
+    "gap": "传统方法转化率低、条件苛刻。",
+    "method_core": "给定条件下用新催化剂，n=3，对照传统方法。",
+    "key_results": ["转化率 62% → 88%"],
+    "conclusion": "新方法显著优于基线且不增成本。",
+    "limitations": ["n=3 较小"]
+  },
+  "template": {
+    "layout_map": [
+      {"slide": 1, "layout": "Title Slide"},
+      {"slide": 2, "layout": "Title and Content"},
+      {"slide": 3, "layout": "Title and Content"},
+      {"slide": 4, "layout": "Picture with Caption"},
+      {"slide": 5, "layout": "Title and Content"},
+      {"slide": 6, "layout": "Section Header"}
+    ],
+    "note": "版式名以 inspect_template.py 实际输出为准；此处为示意"
+  },
+  "slides": [
+    {"id": 1, "role": "title", "layout": "title", "title": "示例标题页", "claim": "本文回答某问题。", "evidence_strength": "strong",
+     "bullets": [],
+     "evidence": [{"kind": "section", "ref": "标题与作者", "location": "p.1", "note": "标题页信息来自首页"}],
+     "speaker_notes": {"transition": "开场。", "emphasis": "一句话点题。", "supplement": "无", "risk": "无"}},
+    {"id": 2, "role": "gap", "layout": "content", "title": "缺口：传统方法转化率低且条件苛刻", "claim": "现有方法标准条件下转化率仅 62%。", "evidence_strength": "strong",
+     "bullets": [{"text": "传统热法：62%（300 K、1 atm）", "level": 0}, {"text": "需高温高压，能耗高", "level": 0}],
+     "evidence": [{"kind": "section", "ref": "§1", "location": "p.2", "verbatim": "Baseline conversion is 62%.", "conditions": "300 K, 1 atm", "note": "基线数据来自引言背景"}],
+     "speaker_notes": {"transition": "上页点题。", "emphasis": "强调基线 62%。", "supplement": "能耗在 §1 表 S1。", "risk": "无"}},
+    {"id": 3, "role": "method", "layout": "content", "title": "方法：新催化剂 + 温和条件", "claim": "新催化剂在 300 K、1 atm 下反应，n=3，对照传统法。", "evidence_strength": "strong",
+     "bullets": [{"text": "条件：300 K、1 atm、n=3", "level": 0}, {"text": "对照：传统热法", "level": 0}],
+     "evidence": [{"kind": "section", "ref": "§2.1", "location": "p.4", "verbatim": "Reactions were run at 300 K and 1 atm.", "conditions": "300 K, 1 atm, n=3", "note": "方法细节来自实验部分"}],
+     "speaker_notes": {"transition": "上页说缺口。", "emphasis": "强调条件与对照。", "supplement": "催化剂制备在 §2.1。", "risk": "无"}},
+    {"id": 4, "role": "result", "layout": "picture_caption", "title": "结果：转化率 62% → 88%", "claim": "300 K、1 atm 下新方法使转化率从 62% 提升到 88%。", "evidence_strength": "strong",
+     "bullets": [{"text": "基线 62% → 新方法 88%", "level": 0}],
+     "figures": [{"source": "chart-fig3.png", "caption": "Fig. 3. Conversion under the new method versus baseline.（据 Table 2 数据重绘）", "alt": "转化率对比图", "fit": {"mode": "contain", "width_in": 7.5, "height_in": 4.5}}],
+     "evidence": [{"kind": "figure", "ref": "Fig. 3", "location": "§3.2 / p.7", "verbatim": "Fig. 3. Conversion under the new method versus baseline.", "unit": "%", "conditions": "300 K, 1 atm, n=3", "note": "该图由 Table 2 数据重绘，contain 等比缩放进容器"}],
+     "speaker_notes": {"transition": "上页给方法。", "emphasis": "强调 88% 与基线 62%。", "supplement": "n=3，SD ±2%。", "risk": "无"}},
+    {"id": 5, "role": "result", "layout": "content", "title": "稳健性：280–320 K 均 >80%", "claim": "新方法在 280–320 K 内均保持 >80% 转化率。", "evidence_strength": "strong",
+     "bullets": [{"text": "宽温区稳健，见 Table 2", "level": 0}],
+     "tables": [{"header": ["温度 K", "转化率 %"], "rows": [["280", "82"], ["300", "88"], ["320", "85"]], "caption": "Table 2. Conversion across 280–320 K."}],
+     "evidence": [{"kind": "table", "ref": "Table 2", "location": "§3.3 / p.8", "verbatim": "Table 2. Conversion across 280–320 K.", "unit": "%", "conditions": "280–320 K", "note": "表给多温度点"}],
+     "speaker_notes": {"transition": "上页给标准条件结果。", "emphasis": "强调宽温区 >80%。", "supplement": "完整曲线在 Fig. 4。", "risk": "无"}},
+    {"id": 6, "role": "conclusion", "layout": "section", "title": "结论与限制", "claim": "新方法显著优于基线、不增成本；样本量较小。", "evidence_strength": "moderate",
+     "bullets": [{"text": "转化率 62%→88%，不增成本", "level": 0}, {"text": "限制：n=3，未工业放大验证", "level": 0}],
+     "evidence": [{"kind": "section", "ref": "§4", "location": "p.10", "verbatim": "The method improves conversion without added cost.", "note": "结论来自讨论段"}],
+     "speaker_notes": {"transition": "前面给证据，本页收束。", "emphasis": "贡献与限制并置。", "supplement": "工业放大是未来方向。", "risk": "无"}}
+  ]
+}
