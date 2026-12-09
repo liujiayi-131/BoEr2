@@ -85,29 +85,58 @@ def add_bullets(tf, bullets):
         p.level = min(level, 2)
 
 
-def find_placeholder(slide, idx):
+def find_placeholder(slide, idx, skip_first=False):
+    found = 0
     for ph in slide.placeholders:
         if ph.placeholder_format.idx == idx:
-            return ph
+            if not skip_first or found > 0:
+                return ph
+            found += 1
     return None
+
+
+def _warn_overflow(text, kind, limit=120):
+    if text and len(str(text)) > limit:
+        print("WARN: %s too long (%d chars) - may overflow: %s..." % (kind, len(str(text)), str(text)[:60]),
+              file=sys.stderr)
 
 
 def build_slide(prs, layout, s):
     slide = prs.slides.add_slide(layout)
     title_ph = slide.shapes.title if hasattr(slide.shapes, "title") else None
+    title = s.get("title", "")
     if title_ph is not None:
-        set_text(title_ph, s.get("title", ""))
-    elif s.get("title"):
+        set_text(title_ph, title)
+    elif title:
         box = slide.shapes.add_textbox(Inches(0.5), Inches(0.4), Inches(9), Inches(0.9))
-        set_text(box, s["title"])
+        set_text(box, title)
+    _warn_overflow(title, "title", 80)
 
+    # subtitle on title/blank slides
+    subtitle_ph = find_placeholder(slide, PP_SUBTITLE)
+    subtitle = s.get("subtitle") or s.get("claim")
+    if subtitle_ph is not None and subtitle and s.get("layout") in ("title", "blank"):
+        set_text(subtitle_ph, subtitle)
+        _warn_overflow(subtitle, "subtitle", 100)
+
+    bullets = s.get("bullets", [])
     body_ph = find_placeholder(slide, PP_BODY)
     if body_ph is None:
         body_ph = find_placeholder(slide, PP_TITLE_TEXT)
 
-    bullets = s.get("bullets", [])
     if bullets and body_ph is not None and hasattr(body_ph, "text_frame"):
-        add_bullets(body_ph.text_frame, bullets)
+        # two-content: split bullets across the two body placeholders
+        if s.get("layout") == "two_content" and len(bullets) > 1:
+            mid = (len(bullets) + 1) // 2
+            add_bullets(body_ph.text_frame, bullets[:mid])
+            body2 = find_placeholder(slide, PP_BODY, skip_first=True)
+            if body2 is not None and hasattr(body2, "text_frame"):
+                add_bullets(body2.text_frame, bullets[mid:])
+        else:
+            add_bullets(body_ph.text_frame, bullets)
+        for b in bullets:
+            text = b.get("text", "") if isinstance(b, dict) else str(b)
+            _warn_overflow(text, "bullet", 100)
 
     # figures (only when a picture placeholder or blank space is available)
     figures = s.get("figures", [])

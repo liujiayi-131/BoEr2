@@ -1,0 +1,38 @@
+{
+  "$comment": "result.json 标准结构模板（示意）。正式运行时以 case.json 的 output_contract 为准，并与其合并；本模板字段为兜底。",
+  "case_id": "demo-case",
+  "status": "success",
+  "status_note": "可编辑源文件、渲染预览与证据映射均完整",
+  "presentation": {
+    "editable_file": "outputs/demo_slides.pptx",
+    "rendered_pdf": "outputs/demo_slides.pdf",
+    "rendered_previews": ["outputs/preview/slide-01.png"],
+    "slide_count": 6,
+    "max_slides": 8,
+    "duration_min": 12,
+    "template_used": "template path from case.json"
+  },
+  "narrative": {
+    "research_question": "",
+    "gap": "",
+    "method_core": "",
+    "key_results": [],
+    "conclusion": "",
+    "limitations": []
+  },
+  "page_evidence": [
+    {
+      "slide_id": 1,
+      "title": "",
+      "claim": "",
+      "evidence": [
+        {"kind": "figure", "ref": "Fig. N", "location": "§x / p.y",
+         "verbatim": "", "unit": "", "conditions": "", "note": ""}
+      ]
+    }
+  ],
+  "speaker_notes_summary": "每页备注四段是否齐全及有无重复页面文字",
+  "sources": ["paper path", "template path"],
+  "uncertainty": [],
+  "change_log": []
+}

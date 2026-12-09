@@ -75,13 +75,19 @@ def main():
             for k in ("kind", "ref", "location"):
                 if not e.get(k):
                     fail("slide %s: evidence missing '%s'" % (sid, k)); errors += 1
-            if e.get("kind") == "figure" and not e.get("ref", "").lower().startswith(("fig", "figure")):
+            kind = e.get("kind")
+            if kind == "figure" and not e.get("ref", "").lower().startswith(("fig", "figure")):
                 warn("slide %s: figure evidence ref '%s' does not look like Fig. N" % (sid, e.get("ref")))
+            if kind in ("figure", "table", "data") and not (e.get("unit") or e.get("conditions")):
+                warn("slide %s: %s evidence lacks unit/conditions - risk of losing numbers' context"
+                     % (sid, kind))
 
         notes = s.get("speaker_notes", {})
         for k in ("transition", "emphasis", "supplement", "risk"):
             if k not in notes:
                 warn("slide %s: speaker_notes.%s missing" % (sid, k))
+            elif not (notes.get(k) or "").strip():
+                warn("slide %s: speaker_notes.%s is empty" % (sid, k))
 
     if errors:
         print("FAIL: %d error(s)" % errors)

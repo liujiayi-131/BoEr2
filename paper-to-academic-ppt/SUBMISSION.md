@@ -27,7 +27,7 @@
 
 适用条件：科研论文/预印本/研究报告转学术汇报；需要证据可回溯、模板合规、可编辑可复核的场景。不负责：论文结论生成、科研绘图美化、学术写作润色。
 
-目录结构：`SKILL.md`（主流程与规则）、`references/`（六份详细规则）、`scripts/`（三个可运行脚本）、`assets/`（outline/evidence 结构定义与最小示例）。
+目录结构：`SKILL.md`（主流程与规则）、`references/`（八份详细规则，含 result.json 输出契约与生成后交叉核验）、`scripts/`（三个可运行脚本）、`assets/`（outline/evidence/result 结构定义与示例）。
 
 ## 好效果
 
@@ -36,7 +36,7 @@
 - **页级正确性**：证据映射强制每页回溯到论文编号，`validate_outline.py` 校验证据非空、编号形态，降低图表错位与张冠李戴。
 - **主线清晰度**：叙事骨架模板区分主结论与支撑细节，标题用主张句，避免按段落顺序搬运。
 - **版面合规**：`build_pptx.py` 在模板母版/版式上排版，不覆盖模板样式；渲染回读检查缺字/空白/项目符号。
-- **可核验性**：每页证据含 `ref/location/verbatim/unit/conditions`，并交付源文件 + 渲染预览，他人可复跑复核。
+- **可核验性**：每页证据含 `ref/location/verbatim/unit/conditions`，并交付源文件 + 渲染预览；`result.json` 按 `references/result-schema.md` 回填 output_contract 全字段 + `case_id` + `status/sources/uncertainty/change_log`；生成后按 `references/verification.md` 逐页回论文核对图表编号、图注、数值与单位，他人可复跑复核。
 - **效率**：确定性脚本负责 PPTX 生成与渲染，Agent 只产出结构化 outline，减少反复手改版式。
 
 异常处理覆盖：图表无法提取、公式为图片、PDF 加密、模板占位符不足、字体缺失、页数超限等，均在 `references/exception-handling.md` 给出处置，并以 `status=partial/failed` + `uncertainty` + `change_log` 诚实记录，不编造状态或数据。

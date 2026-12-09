@@ -67,6 +67,7 @@ def main():
     # 3) text read-back
     txt = os.path.join(args.outdir, base + ".txt")
     run(["pdftotext", "-layout", pdf, txt])
+    blank_pages = _blank_pages(txt)
 
     # 4) report
     pngs = sorted(f for f in os.listdir(args.outdir) if f.startswith("slide") and f.endswith(".png"))
@@ -79,7 +80,10 @@ def main():
         "png_count": len(pngs),
         "text_readback": txt,
         "pdf_pages": n_pdf_pages,
+        "blank_pages": blank_pages,
     })
+    if blank_pages:
+        print("WARN: blank page(s) with no text: %s" % blank_pages, file=sys.stderr)
     sys.stdout.flush()
 
 
@@ -92,6 +96,18 @@ def _count_pdf_pages(pdf_path):
             if line.lower().startswith("pages:"):
                 return int(line.split(":", 1)[1].strip())
     return None
+
+
+def _blank_pages(txt_path):
+    """List page numbers whose extracted text is empty/whitespace-only."""
+    if not os.path.exists(txt_path):
+        return []
+    with open(txt_path, encoding="utf-8", errors="replace") as f:
+        content = f.read()
+    # pdftotext ends each page with a form feed; drop the trailing separator
+    # so it does not count as a phantom blank page.
+    pages = content.rstrip("\f").split("\f")
+    return [i + 1 for i, p in enumerate(pages) if not p.strip()]
 
 
 if __name__ == "__main__":

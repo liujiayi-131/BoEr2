@@ -17,13 +17,13 @@ description: 把科研论文（PDF/预印本/研究报告）组织成结构清�
 - 输入：`/input/case.json`（案例元数据：`case_id`、论文/材料路径、模板路径、听众/时长/页数约束、`output_contract` 字段定义等）；`/input/task.md`（任务说明）。
 - 材料：论文 PDF 与模板、预装工具见 `environment/resources.yaml`。**PDF 解析拿到的是真实 PDF，没有预提取答案层**——必须读实际文件，不得依据文件名/领域标签臆造内容。
 - 工作目录：`/app/work`。最终结果与可编辑产物写入 `/app/output`。
-- 关键输出：`/app/output/result.json`，必须包含 **`case.json` 里 `output_contract` 声明的全部字段** 与 `case_id`，并额外包含 `status`、`sources`、`uncertainty`、`change_log`（诚实填写，不得编造）。
+- 关键输出：`/app/output/result.json`，必须包含 **`case.json` 里 `output_contract` 声明的全部字段** 与 `case_id`，并额外包含 `status`、`sources`、`uncertainty`、`change_log`（诚实填写，不得编造）。标准结构与合并规则见 `references/result-schema.md`。
 - 可编辑 Office/幻灯片/示意图产出，必须同时产出**真实的 PDF/PNG 渲染预览**供检查。
 - 预算：64 次模型请求 / 900 秒 / 单次回复 16384 token。**尽早保存诚实的部分交付物，逐步改进**；部分结果必须写明局限。
 
 ## 总流程（八步）
 
-0. 读约束 → 1. 解析论文 → 2. 提取主线 → 3. 设计页结构 → 4. 建立证据映射 → 5. 写讲解备注 → 6. 生成可编辑 PPTX → 7. 渲染与质检 → 8. 写 result.json。
+0. 读约束 → 1. 解析论文 → 2. 提取主线 → 3. 设计页结构 → 4. 建立证据映射 → 5. 写讲解备注 → 6. 生成可编辑 PPTX → 7. 渲染质检与交叉核验 → 8. 写 result.json。
 
 下面每步给出必须遵守的规则；细节规则见 `references/` 对应文件。
 
@@ -86,7 +86,7 @@ description: 把科研论文（PDF/预印本/研究报告）组织成结构清�
 - 图片/表格过大时缩放或拆分，长标题自动换行，禁止溢出页面。
 - 保存为**新文件**，不覆盖模板原文。
 
-### 步骤 7：渲染与质检（换机不崩坏）
+### 步骤 7：渲染质检与交叉核验（换机不崩坏 + 防张冠李戴）
 
 调用 `scripts/render_preview.py`：用 LibreOffice headless 把 PPTX 转 PDF，再 `pdftoppm` 逐页转 PNG；同时跑文本回读检查。规则（详见 `references/rendering-qa.md`）：
 - 校验：PDF 页数 = PPTX 页数；每页文本可回读（无整页空白）；字体未缺字（中文/公式/特殊符号不缺字形）；图形未溢出、项目符号未丢失。
@@ -94,11 +94,14 @@ description: 把科研论文（PDF/预印本/研究报告）组织成结构清�
 - 产出 `/app/output/<case_id>_slides.pdf` 与逐页 PNG 预览，供评审直接查看。
 - 渲染失败≠任务失败：保存源 PPTX 与错误信息，在 result.json 里如实说明。
 
-### 步骤 8：写 result.json
+渲染通过后，**必须**做一轮交叉核验（详见 `references/verification.md`）：逐页回论文核对图表编号是否存在、图注是否逐字一致、数值/单位是否走样、示意图是否被当数据、六类要素是否全覆盖、result.json 引用的产物是否真实存在。核验不过的硬错误必须改，不带病交付。
+
+### 步骤 8：写 result.json（遵守 `references/result-schema.md`）
 
 - 读回 `/input/case.json` 的 `output_contract`，**逐字段回填**，字段名/类型与契约一致；再加 `case_id`。
-- 附加字段：`status`（success/partial/failed，附 `status_note`）、`sources`（论文路径、版本、页码/图号等来源清单）、`uncertainty`（无法判断/未 OCR/证据缺失的条目）、`change_log`（对模板或数值的每一次改动）。
-- 引用产物用相对 `/app/output` 的路径；产物必须真实存在。
+- 除契约字段外，**始终**带上标准字段：`status`（success/partial/failed，附 `status_note`）、`presentation`（editable_file / rendered_pdf / rendered_previews / slide_count / template_used）、`narrative`、`page_evidence`（每页证据）、`sources`、`uncertainty`、`change_log`。契约字段与本文件标准字段同名时以契约为准；契约未声明时用标准字段兜底。
+- 引用产物用相对 `/app/output` 的路径；**写入前用 `ls` 确认每个产物真实存在**。
+- `status` 必须与产物实际情况一致：说 success 却缺 PDF/PNG 属于虚构状态。
 - 部分结果必须写明局限；材料缺失、无法判断、运行失败分别说明。**绝不编造软件状态或科学数据**。
 
 ---
@@ -127,11 +130,14 @@ description: 把科研论文（PDF/预印本/研究报告）组织成结构清�
 
 | 文件 | 用途 |
 |-|-|
-| `scripts/build_pptx.py` | outline JSON + 模板 → 可编辑 PPTX（含备注） |
-| `scripts/render_preview.py` | PPTX → PDF/PNG + 文本回读质检 |
+| `scripts/build_pptx.py` | outline JSON + 模板 → 可编辑 PPTX（含备注，支持多种版式） |
+| `scripts/render_preview.py` | PPTX → PDF/PNG + 文本回读/空白页/页数质检 |
 | `scripts/validate_outline.py` | 校验 outline/evidence 完整性、单位与编号规则 |
 | `assets/outline-schema.json` | 页级大纲与证据映射的 JSON 结构定义 |
-| `assets/example-outline.json` | 最小示例（示意，非正式案例答案） |
+| `assets/result-template.json` | result.json 标准结构模板 |
+| `assets/example-outline.json` | 示例（示意，非正式案例答案） |
+| `references/result-schema.md` | result.json 输出契约与合并规则 |
+| `references/verification.md` | 生成后交叉核验清单 |
 | `references/*.md` | 各步骤的详细规则 |
 
 脚本依赖：Python 3 + `python-pptx`（若缺失，`build_pptx.py` 会报出缺失依赖并退出非零）；渲染依赖 `libreoffice`（soffice）与 `pdftotext`/`pdftoppm`。运行前 `pip install python-pptx` 或确认运行环境已装（`environment/resources.yaml` 的 scientific-python / office-renderer）。
@@ -164,11 +170,13 @@ python3 scripts/validate_outline.py --outline /app/work/outline.json
 
 ## 自查清单（提交前逐项过）
 
-- [ ] 主线是论文贡献的重写，不是章节顺序压缩。
+- [ ] 主线是论文贡献的重写，不是章节顺序压缩；主结论页齐全，页序可讲。
 - [ ] 每页标题是主张句；每页 ≤5 要点；页数 ≤ 上限。
 - [ ] 每页 evidence 有 `ref`+`location`，编号/单位/条件与原文一致，无张冠李戴。
-- [ ] 示意图未当数据；他人结果未当本文结果。
+- [ ] 已逐页回论文核对：图表编号存在、图注逐字一致、数值/单位未走样。
+- [ ] 示意图未当数据；他人结果未当本文结果；模型未当实测。
 - [ ] 备注含 transition/emphasis/supplement/risk，且不重复页面文字。
 - [ ] PPTX 用模板母版/版式，未覆盖模板样式；源文件可逐页编辑。
 - [ ] PDF/PNG 预览真实存在，页数一致、无整页空白、无缺字。
-- [ ] result.json 回填 output_contract 全字段 + case_id + status/sources/uncertainty/change_log；无凭证/Token。
+- [ ] result.json 回填 output_contract 全字段 + case_id + status/sources/uncertainty/change_log；引用的产物均真实存在；无凭证/Token。
+- [ ] 六类要素（主线/页结构/图表引用/讲解逻辑/模板约束/导出渲染）全部覆盖，缺失的已在 uncertainty 说明。
