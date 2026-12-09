@@ -17,9 +17,10 @@
 | 图例与系列 | 颜色唯一、label 与系列一一对应 |
 | 误差线含义 | annotation.error_bars 写明 SD/SE/CI |
 | 样本量 | annotation.sample_size 写明（n=…） |
-| 显著性 | annotation.significance 写明标记含义，或标 null |
-| 命名 | 基因/蛋白/物种/化合物名称与源材料一致，不拼错 |
-| 遮挡 | 渲染 PNG 后目视抽查图例/标签/误差线不遮挡数据 |
+| 显著性 | `significance[]` 每项 {series, x_index, label, note}，渲染括号+符号，validate 校验 series 存在、label 齐备 |
+| 图注 | `caption` 存在且与 n/误差线/检验一致 |
+| 命名 | `naming` 声明 organism/gene_convention 等，entities 与源材料一致，不拼错 |
+| 遮挡 | 渲染 PNG 后目视抽查图例/标签/误差线/显著性括号不遮挡数据 |
 
 ## 中文与字体
 

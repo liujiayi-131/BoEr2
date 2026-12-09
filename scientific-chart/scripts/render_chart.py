@@ -51,6 +51,36 @@ def _series_meta(s, x_values, mapping):
     })
 
 
+def _draw_significance(ax, spec, series, xs, bar_tops=None):
+    """Draw significance brackets (bar: between two series at x_index; line/scatter: text
+    label above the two series at x_index)."""
+    sigs = spec.get("significance", [])
+    if not sigs:
+        return
+    sindex = {s.get("id"): i for i, s in enumerate(series)}
+    ymax = ax.get_ylim()[1] if ax.get_ylim()[1] else 1.0
+    yrange = (ymax - ax.get_ylim()[0]) or 1.0
+    for k, sig in enumerate(sigs):
+        a, b = sig.get("series", [None, None])
+        j = sig.get("x_index", 0)
+        if a not in sindex or b not in sindex:
+            continue
+        ia, ib = sindex[a], sindex[b]
+        label = sig.get("label", "*")
+        if bar_tops is not None:
+            x1, y1 = bar_tops.get((ia, j), (xs[j], series[ia].get("y", [0])[j]))
+            x2, y2 = bar_tops.get((ib, j), (xs[j], series[ib].get("y", [0])[j]))
+        else:
+            x1 = x2 = xs[j]
+            y1 = series[ia].get("y", [0])[j] if series[ia].get("y") else 0
+            y2 = series[ib].get("y", [0])[j] if series[ib].get("y") else 0
+        step = yrange * (0.06 + 0.05 * k)
+        ytop = max(y1, y2) + step
+        ax.plot([x1, x1, x2, x2], [y1 + step * 0.4, ytop, ytop, y2 + step * 0.4],
+                color="#333", lw=1.0)
+        ax.text((x1 + x2) / 2, ytop + yrange * 0.02, label, ha="center", va="bottom", fontsize=10)
+
+
 def render_single(ax, spec, mapping):
     """Render one panel (bar/line/scatter/box/heatmap) into ax; append glyph->data mapping."""
     ct = spec.get("chart_type", "bar")
@@ -65,6 +95,7 @@ def render_single(ax, spec, mapping):
             raise ValueError("bar chart needs x.values and series")
         xs = np.arange(n)
         width = 0.8 / len(series)
+        bar_tops = {}
         for i, s in enumerate(series):
             y = s.get("y")
             if y is None or len(y) != n:
@@ -73,9 +104,12 @@ def render_single(ax, spec, mapping):
             ax.bar(pos, y, width, yerr=s.get("yerr"), label=s.get("label"),
                    color=s.get("color"), capsize=3,
                    error_kw={"elinewidth": 1, "ecolor": "#333"})
+            for j, (px, yy) in enumerate(zip(pos, y)):
+                bar_tops[(i, j)] = (px, yy)
             _series_meta(s, x_values, mapping)
         ax.set_xticks(xs)
         ax.set_xticklabels([str(v) for v in x_values])
+        _draw_significance(ax, spec, series, xs, bar_tops=bar_tops)
     elif ct == "line":
         import numpy as np
         if isinstance(x_values, (list, tuple)) and x_values and all(isinstance(v, (int, float)) for v in x_values):
@@ -97,6 +131,7 @@ def render_single(ax, spec, mapping):
         if x_values and not all(isinstance(v, (int, float)) for v in x_values):
             ax.set_xticks(range(len(x_values)))
             ax.set_xticklabels([str(v) for v in x_values])
+        _draw_significance(ax, spec, series, xs)
     elif ct == "scatter":
         for s in series:
             if s.get("x") is None or s.get("y") is None:
@@ -104,6 +139,8 @@ def render_single(ax, spec, mapping):
             ax.scatter(s["x"], s["y"], color=s.get("color"), marker=s.get("marker", "o"),
                        label=s.get("label"))
             _series_meta(s, None, mapping)
+        xs = series[0].get("x", range(len(series[0].get("y", [])))) if series else []
+        _draw_significance(ax, spec, series, xs)
     elif ct == "box":
         data = [s.get("y") for s in series]
         labels = [s.get("label", "") for s in series]

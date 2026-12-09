@@ -3,6 +3,13 @@
   "case_id": "demo-case",
   "chart_type": "bar",
   "title": "Fig. 2. 示例：不同温度下两种方法的转化率",
+  "caption": "示例图注：n=3，误差线为 SD；* p<0.05，** p<0.01（双侧 t 检验）。",
+  "naming": {
+    "organism": "H. sapiens",
+    "gene_convention": "HUGO symbols, italicized",
+    "entities": ["TFX", "TFY", "Gene Z"],
+    "source": {"ref": "Table 2 / p.7", "verbatim": "TFX activates TFY."}
+  },
   "canvas": {"width_mm": 174, "height_mm": 90},
   "x": {"label": "Temperature", "unit": "K", "values": ["280", "300", "320"],
         "source": {"field": "temperature", "table": "Table 2"}},
@@ -16,6 +23,9 @@
      "data_ref": {"field": "conversion_base", "rows": [1, 2, 3], "table": "Table 2", "unit": "%"}}
   ],
   "legend": {"show": true, "position": "upper right"},
-  "annotation": {"error_bars": "SD", "sample_size": "n=3", "significance": null},
+  "annotation": {"error_bars": "SD", "sample_size": "n=3", "significance": "two-sided t-test"},
+  "significance": [
+    {"series": ["S1", "S2"], "x_index": 1, "label": "**", "note": "p<0.01, two-sided t-test"}
+  ],
   "export": {"width_mm": 174, "dpi": 600, "color_space": "rgb", "transparent": false}
 }

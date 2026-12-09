@@ -114,7 +114,8 @@ python3 scripts/run_pipeline.py --spec /app/work/spec.json --outdir /app/output 
 - [ ] 每个系列有 color/marker + data_ref（field/rows/table/unit），图元↔源数据可双向回溯。
 - [ ] 图面数值 == data_mapping.values == 源表对应行值；单位/量级一致。
 - [ ] 颜色唯一、图例与系列一一对应；误差线含义（SD/SE/CI）与样本量写明。
-- [ ] 轴标签/单位/刻度/显著性标注齐全，无缺失错配遮挡。
+- [ ] 轴标签/单位/刻度齐全；显著性标记（significance[]）括号+符号已渲染，含义在 note 写明。
+- [ ] 图注 caption 与 n/误差线/检验一致；科学实体命名（naming.organism/gene_convention/entities）与源材料一致。
 - [ ] validate_chart 无硬错误；issues 已处理或说明。
 - [ ] SVG 文字可编辑、CJK 无方框；PDF 字体已嵌入；PNG/TIFF 像素宽 ≥ mm/25.4×DPI；色彩空间/透明背景符合要求。
 - [ ] result.json 回填 output_contract 全字段 + case_id + data_mapping/annotation/export_checks + status/sources/uncertainty/change_log；产物真实存在；无凭证/Token。

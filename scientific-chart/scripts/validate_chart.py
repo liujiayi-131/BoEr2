@@ -82,6 +82,24 @@ def main():
     issues, hard = [], []
     _check(spec, issues, hard, "")
 
+    # significance markers
+    series_ids = {s.get("id") for s in spec.get("series", [])}
+    for sig in spec.get("significance", []):
+        if len(sig.get("series", [])) != 2:
+            issues.append("significance entry missing two series")
+        for sid in sig.get("series", []):
+            if sid not in series_ids:
+                hard.append("significance references unknown series '%s'" % sid)
+        if not sig.get("label"):
+            issues.append("significance entry missing label (* / ** / ns)")
+    # caption consistency
+    if not spec.get("caption"):
+        issues.append("no caption - journal figures need a caption consistent with n/error bars/test")
+    # scientific naming
+    naming = spec.get("naming", {})
+    if naming.get("entities") and not naming.get("organism"):
+        issues.append("naming.entities present but organism not declared (species naming unverifiable)")
+
     report = {"hard_errors": hard, "issues": issues}
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=1))

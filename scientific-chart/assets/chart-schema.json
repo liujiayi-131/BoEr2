@@ -8,6 +8,18 @@
     "case_id": {"type": "string"},
     "chart_type": {"type": "string", "enum": ["bar", "line", "scatter", "box", "heatmap", "multi_panel"]},
     "title": {"type": "string"},
+    "caption": {"type": "string", "description": "图注：须与 annotation（n/误差线/检验）一致"},
+    "naming": {
+      "type": "object",
+      "description": "科学实体命名规范：物种/菌株/基因/蛋白/化合物约定，用于命名一致性校验",
+      "properties": {
+        "organism": {"type": "string", "description": "如 H. sapiens / Mus musculus"},
+        "gene_convention": {"type": "string", "description": "如 italicized symbols / HUGO symbols"},
+        "protein_convention": {"type": "string"},
+        "entities": {"type": "array", "items": {"type": "string"}, "description": "图面出现的科学实体名，须与源材料一致"},
+        "source": {"type": "object", "properties": {"ref": {"type": "string"}, "verbatim": {"type": "string"}}}
+      }
+    },
     "canvas": {"type": "object", "properties": {"width_mm": {"type": "number"}, "height_mm": {"type": "number"}}},
     "x": {
       "type": "object",
@@ -58,6 +70,20 @@
         "error_bars": {"type": "string", "description": "SD/SE/CI 等误差线含义"},
         "sample_size": {"type": "string"},
         "significance": {"type": "string"}
+      }
+    },
+    "significance": {
+      "type": "array",
+      "description": "显著性标记：两系列在某 x 处的比较，渲染括号与符号",
+      "items": {
+        "type": "object",
+        "required": ["series", "x_index", "label"],
+        "properties": {
+          "series": {"type": "array", "items": {"type": "string"}, "description": "两个 series id"},
+          "x_index": {"type": "integer", "description": "x.values 的下标"},
+          "label": {"type": "string", "description": "符号，如 * / ** / ns"},
+          "note": {"type": "string", "description": "如 p<0.01, two-sided t-test"}
+        }
       }
     },
     "export": {

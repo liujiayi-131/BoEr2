@@ -6,6 +6,7 @@
   "figure": {
     "chart_type": "bar",
     "title": "",
+    "caption": "",
     "editable_source": "outputs/figure.svg",
     "exports": {"pdf": "outputs/figure.pdf", "png": "outputs/figure.png",
                 "tiff": "outputs/figure.tiff", "eps": "outputs/figure.eps"},
@@ -17,6 +18,9 @@
   ],
   "annotation": {"error_bars": "", "sample_size": "", "significance": null,
                  "x_unit": "", "y_unit": ""},
+  "significance_markers": [{"series": ["S1", "S2"], "x_index": 0, "label": "*", "note": ""}],
+  "naming": {"organism": "", "gene_convention": "", "protein_convention": "",
+             "entities": [], "source": {"ref": "", "verbatim": ""}},
   "export_checks": {
     "width_mm": 174, "dpi": 600, "color_space": "rgb", "transparent": false,
     "pdf_font_embedded": true, "png_meets_dpi": true, "issues": []
