@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Experimental setup / technical route diagram spec",
+  "type": "object",
+  "required": ["case_id", "entities", "relations"],
+  "properties": {
+    "case_id": {"type": "string"},
+    "figure_type": {"type": "string", "enum": ["apparatus_and_technical_route"]},
+    "kind": {"type": "string", "enum": ["process_flowchart", "technical_route", "apparatus"], "description": "流程图 / 技术路线图 / 装置图"},
+    "title": {"type": "string"},
+    "phases": {
+      "type": "array",
+      "description": "阶段/泳道，自上而下（技术路线图用）；每阶段含目标、方法、里程碑",
+      "items": {
+        "type": "object",
+        "required": ["id", "label"],
+        "properties": {
+          "id": {"type": "string"},
+          "label": {"type": "string", "description": "阶段名"},
+          "goal": {"type": "string", "description": "阶段目标"},
+          "methods": {"type": "string", "description": "方法手段"},
+          "milestones": {"type": "array", "items": {"type": "string"}, "description": "本阶段里程碑 id"}
+        }
+      }
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "entity_type"],
+        "properties": {
+          "id": {"type": "string"},
+          "label": {"type": "string", "description": "图面显示名"},
+          "entity_type": {"type": "string", "enum": ["start", "end", "step", "decision", "milestone", "input", "output", "apparatus", "deliverable", "process"]},
+          "step_number": {"type": "string", "description": "步骤编号（与正文逐条对照），如 1 / 2a / 2b"},
+          "phase": {"type": "string", "description": "所属阶段/泳道 id"},
+          "category": {"type": "string", "description": "图例分组"},
+          "shape": {"type": "string", "enum": ["rounded", "rect", "circle", "ellipse", "diamond", "hexagon", "parallelogram"]},
+          "color": {"type": "string"},
+          "source": {"type": "object", "properties": {"ref": {"type": "string"}, "verbatim": {"type": "string"}}}
+        }
+      }
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "to", "type"],
+        "properties": {
+          "id": {"type": "string"},
+          "from": {"type": "string"},
+          "to": {"type": "string"},
+          "type": {"type": "string", "enum": ["sequence", "branch", "join", "loop", "terminate", "dependency", "material_flow"]},
+          "direction": {"type": "string", "enum": ["forward", "backward", "bidirectional"]},
+          "label": {"type": "string", "description": "分支条件（是/否、yes/no）或流向标注"},
+          "source": {"type": "object", "properties": {"ref": {"type": "string"}, "verbatim": {"type": "string"}}}
+        }
+      }
+    },
+    "legend": {
+      "type": "object",
+      "properties": {
+        "items": {"type": "array", "items": {"type": "object", "required": ["category", "label", "color"],
+                  "properties": {"category": {"type": "string"}, "label": {"type": "string"}, "color": {"type": "string"}}}}
+      }
+    },
+    "canvas": {"type": "object", "properties": {"width_mm": {"type": "number"}, "height_mm": {"type": "number"}}},
+    "export": {"type": "object", "properties": {"width_mm": {"type": "number"}, "dpi": {"type": "integer"}, "color_space": {"type": "string"}, "transparent": {"type": "boolean"}}}
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "case_id": "",
+  "status": "success",
+  "sources": [],
+  "uncertainty": [],
+  "change_log": [],
+  "figure": {
+    "figure_type": "apparatus_and_technical_route",
+    "kind": "technical_route",
+    "title": "",
+    "editable_source": "outputs/figure.svg",
+    "exports": {
+      "pdf": "outputs/figure.pdf",
+      "png": "outputs/figure.png",
+      "eps": "outputs/figure.eps",
+      "tiff": "outputs/figure.tiff"
+    },
+    "canvas": {"width_mm": 174, "dpi": 600}
+  },
+  "phases": [
+    {"id": "", "label": "", "goal": "", "methods": "", "milestones": []}
+  ],
+  "entities": [
+    {"id": "", "label": "", "entity_type": "", "step_number": "", "phase": "",
+     "source": {"ref": "", "verbatim": ""}}
+  ],
+  "relations": [
+    {"id": "", "from": "", "to": "", "type": "", "direction": "forward",
+     "label": "", "source": {"ref": "", "verbatim": ""}}
+  ],
+  "legend": {"items": []},
+  "validation": {"hard_errors": [], "issues": []},
+  "export_report": {}
+}
