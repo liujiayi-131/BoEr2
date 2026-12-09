@@ -1,0 +1,84 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Biological mechanism / pathway diagram spec",
+  "type": "object",
+  "required": ["case_id", "entities", "relations"],
+  "properties": {
+    "case_id": {"type": "string"},
+    "figure_type": {"type": "string", "enum": ["biological_mechanism_pathway"]},
+    "title": {"type": "string"},
+    "naming": {
+      "type": "object",
+      "description": "命名规范声明：物种与基因/蛋白书写约定，用于命名一致性校验",
+      "properties": {
+        "organism": {"type": "string", "description": "如 H. sapiens / Mus musculus"},
+        "gene_convention": {"type": "string", "description": "如 italic HUGO symbols"},
+        "protein_convention": {"type": "string", "description": "如 roman uppercase"},
+        "source": {"type": "object", "properties": {"ref": {"type": "string"}, "verbatim": {"type": "string"}}}
+      }
+    },
+    "compartments": {
+      "type": "array",
+      "description": "亚细胞/空间区室，自上而下排列（如 extracellular→membrane→cytoplasm→nucleus）",
+      "items": {
+        "type": "object",
+        "required": ["id", "label"],
+        "properties": {
+          "id": {"type": "string"},
+          "label": {"type": "string"},
+          "kind": {"type": "string", "enum": ["extracellular", "membrane", "cytoplasm", "nucleus", "organelle", "cell", "generic"]}
+        }
+      }
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "entity_type"],
+        "properties": {
+          "id": {"type": "string", "description": "规范 id（唯一）"},
+          "label": {"type": "string", "description": "图面显示名（规范名）"},
+          "entity_type": {"type": "string", "enum": ["gene", "protein", "complex", "compound", "cell_type", "compartment", "process", "family"]},
+          "species": {"type": "string"},
+          "aliases": {"type": "array", "items": {"type": "string"}, "description": "同义名/旧名"},
+          "entity_id": {"type": "string", "description": "如 UniProt:P04637 / GeneID:7157"},
+          "compartment": {"type": "string", "description": "所属区室 id"},
+          "category": {"type": "string", "description": "图例分组（着色依据）"},
+          "shape": {"type": "string", "enum": ["rounded", "rect", "circle", "ellipse", "diamond", "hexagon"]},
+          "color": {"type": "string"},
+          "members": {"type": "array", "items": {"type": "string"}, "description": "复合物/家族成员 entity id"},
+          "source": {"type": "object", "properties": {"ref": {"type": "string"}, "verbatim": {"type": "string"}}}
+        }
+      }
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "to", "type"],
+        "properties": {
+          "id": {"type": "string"},
+          "from": {"type": "string"},
+          "to": {"type": "string"},
+          "type": {"type": "string", "enum": ["activation", "inhibition", "phosphorylation", "ubiquitination", "methylation", "acetylation", "binding", "recruitment", "translocation", "cleavage", "conversion", "transport", "regulates", "contains", "part_of", "generic"]},
+          "direction": {"type": "string", "enum": ["forward", "bidirectional", "unknown"], "description": "方向；unknown 须在 uncertainty 说明"},
+          "evidence": {"type": "string", "enum": ["strong", "moderate", "weak", "speculative"], "description": "证据强度→线型（实线/虚线/点线）"},
+          "label": {"type": "string", "description": "覆盖默认边标注"},
+          "source": {"type": "object", "properties": {"ref": {"type": "string"}, "verbatim": {"type": "string"}}}
+        }
+      }
+    },
+    "legend": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {"type": "object", "required": ["category", "label", "color"],
+                    "properties": {"category": {"type": "string"}, "label": {"type": "string"}, "color": {"type": "string"}}}
+        }
+      }
+    },
+    "canvas": {"type": "object", "properties": {"width_mm": {"type": "number"}, "height_mm": {"type": "number"}}},
+    "export": {"type": "object", "properties": {"width_mm": {"type": "number"}, "dpi": {"type": "integer"}, "color_space": {"type": "string"}, "transparent": {"type": "boolean"}}}
+  }
+}

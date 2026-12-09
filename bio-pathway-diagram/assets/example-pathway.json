@@ -1,0 +1,81 @@
+{
+  "$comment": "示意生物机制图规格（示例）。实体与关系为占位符，不冒充正式案例答案。",
+  "case_id": "demo-pathway",
+  "figure_type": "biological_mechanism_pathway",
+  "title": "示意：受体—胞内—核内信号通路的机制图",
+  "naming": {
+    "organism": "H. sapiens",
+    "gene_convention": "italic HUGO symbols (TP53)",
+    "protein_convention": "roman, p53 for the protein",
+    "source": {"ref": "demo material", "verbatim": "EGF binds EGFR; EGFR recruits GRB2; ..."}
+  },
+  "compartments": [
+    {"id": "ext", "label": "Extracellular", "kind": "extracellular"},
+    {"id": "mem", "label": "Membrane", "kind": "membrane"},
+    {"id": "cyto", "label": "Cytoplasm", "kind": "cytoplasm"},
+    {"id": "nuc", "label": "Nucleus", "kind": "nucleus"}
+  ],
+  "entities": [
+    {"id": "EGF", "label": "EGF", "entity_type": "protein", "species": "H. sapiens",
+     "aliases": ["Epidermal Growth Factor"], "entity_id": "UniProt:P01133",
+     "compartment": "ext", "category": "ligand", "shape": "rounded",
+     "source": {"ref": "demo", "verbatim": "EGF (ligand)"}},
+    {"id": "EGFR", "label": "EGFR", "entity_type": "protein", "species": "H. sapiens",
+     "aliases": ["ErbB1", "HER1"], "entity_id": "UniProt:P00533",
+     "compartment": "mem", "category": "receptor", "shape": "rounded",
+     "source": {"ref": "demo", "verbatim": "EGFR (receptor tyrosine kinase)"}},
+    {"id": "GRB2", "label": "GRB2", "entity_type": "protein", "species": "H. sapiens",
+     "entity_id": "UniProt:P62993", "compartment": "cyto", "category": "adaptor", "shape": "rounded",
+     "source": {"ref": "demo", "verbatim": "GRB2 (adaptor)"}},
+    {"id": "SOS1", "label": "SOS1", "entity_type": "protein", "species": "H. sapiens",
+     "entity_id": "UniProt:Q07889", "compartment": "cyto", "category": "GEF", "shape": "rounded",
+     "source": {"ref": "demo", "verbatim": "SOS1 (GEF)"}},
+    {"id": "RAS", "label": "RAS", "entity_type": "family", "species": "H. sapiens",
+     "aliases": ["HRAS", "KRAS", "NRAS"], "members": ["HRAS", "KRAS", "NRAS"],
+     "compartment": "cyto", "category": "GTPase", "shape": "ellipse",
+     "source": {"ref": "demo", "verbatim": "RAS family (HRAS/KRAS/NRAS)"}},
+    {"id": "MAPK1", "label": "MAPK1", "entity_type": "protein", "species": "H. sapiens",
+     "aliases": ["ERK2"], "entity_id": "UniProt:P28482",
+     "compartment": "cyto", "category": "kinase", "shape": "rounded",
+     "source": {"ref": "demo", "verbatim": "MAPK1/ERK2 (kinase)"}},
+    {"id": "TP53", "label": "TP53", "entity_type": "gene", "species": "H. sapiens",
+     "entity_id": "GeneID:7157", "compartment": "nuc", "category": "gene", "shape": "rect",
+     "source": {"ref": "demo", "verbatim": "TP53 gene"}},
+    {"id": "p53", "label": "p53", "entity_type": "protein", "species": "H. sapiens",
+     "aliases": ["TP53", "cellular tumor antigen p53"], "entity_id": "UniProt:P04637",
+     "compartment": "nuc", "category": "transcription_factor", "shape": "rounded",
+     "source": {"ref": "demo", "verbatim": "p53 protein"}}
+  ],
+  "relations": [
+    {"id": "R1", "from": "EGF", "to": "EGFR", "type": "binding", "direction": "forward",
+     "evidence": "strong", "source": {"ref": "demo", "verbatim": "EGF binds EGFR"}},
+    {"id": "R2", "from": "EGFR", "to": "GRB2", "type": "recruitment", "direction": "forward",
+     "evidence": "strong", "source": {"ref": "demo", "verbatim": "EGFR recruits GRB2"}},
+    {"id": "R3", "from": "GRB2", "to": "SOS1", "type": "recruitment", "direction": "forward",
+     "evidence": "moderate", "source": {"ref": "demo", "verbatim": "GRB2 recruits SOS1"}},
+    {"id": "R4", "from": "SOS1", "to": "RAS", "type": "activation", "direction": "forward",
+     "evidence": "strong", "source": {"ref": "demo", "verbatim": "SOS1 activates RAS"}},
+    {"id": "R5", "from": "RAS", "to": "MAPK1", "type": "activation", "direction": "forward",
+     "evidence": "strong", "source": {"ref": "demo", "verbatim": "RAS activates MAPK1"}},
+    {"id": "R6", "from": "MAPK1", "to": "p53", "type": "phosphorylation", "direction": "forward",
+     "evidence": "strong", "source": {"ref": "demo", "verbatim": "MAPK1 phosphorylates p53"}},
+    {"id": "R7", "from": "TP53", "to": "p53", "type": "conversion", "direction": "forward",
+     "evidence": "strong", "label": "encodes", "source": {"ref": "demo", "verbatim": "TP53 encodes p53"}},
+    {"id": "R8", "from": "p53", "to": "RAS", "type": "inhibition", "direction": "forward",
+     "evidence": "speculative", "source": {"ref": "demo", "verbatim": "p53 may inhibit RAS (feedback, to confirm)"}}
+  ],
+  "legend": {
+    "items": [
+      {"category": "ligand", "label": "Ligand", "color": "#7F9CBE"},
+      {"category": "receptor", "label": "Receptor", "color": "#4F81BD"},
+      {"category": "adaptor", "label": "Adaptor", "color": "#93C47D"},
+      {"category": "GEF", "label": "GEF", "color": "#E8A33D"},
+      {"category": "GTPase", "label": "GTPase", "color": "#A28FB5"},
+      {"category": "kinase", "label": "Kinase", "color": "#D9534F"},
+      {"category": "gene", "label": "Gene", "color": "#C5B0D5"},
+      {"category": "transcription_factor", "label": "Transcription factor", "color": "#2CA8A0"}
+    ]
+  },
+  "canvas": {"width_mm": 174, "height_mm": 110},
+  "export": {"width_mm": 174, "dpi": 600, "color_space": "rgb", "transparent": false}
+}

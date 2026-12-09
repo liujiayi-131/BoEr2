@@ -1,0 +1,36 @@
+{
+  "case_id": "",
+  "status": "success",
+  "sources": [],
+  "uncertainty": [],
+  "change_log": [],
+  "figure": {
+    "figure_type": "biological_mechanism_pathway",
+    "title": "",
+    "editable_source": "outputs/figure.svg",
+    "exports": {
+      "pdf": "outputs/figure.pdf",
+      "png": "outputs/figure.png",
+      "eps": "outputs/figure.eps",
+      "tiff": "outputs/figure.tiff"
+    },
+    "canvas": {"width_mm": 174, "dpi": 600}
+  },
+  "naming": {
+    "organism": "",
+    "gene_convention": "",
+    "protein_convention": "",
+    "entities": []
+  },
+  "entities": [
+    {"id": "", "label": "", "entity_type": "", "species": "", "aliases": [],
+     "entity_id": "", "compartment": "", "source": {"ref": "", "verbatim": ""}}
+  ],
+  "relations": [
+    {"id": "", "from": "", "to": "", "type": "", "direction": "forward",
+     "evidence": "strong", "source": {"ref": "", "verbatim": ""}}
+  ],
+  "legend": {"items": []},
+  "validation": {"hard_errors": [], "issues": []},
+  "export_report": {}
+}
