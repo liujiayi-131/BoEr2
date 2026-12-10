@@ -75,12 +75,15 @@ def main():
 
     case_id = case.get("case_id") or spec.get("case_id") or ""
     validate = pipe.get("steps", {}).get("validate", {})
-    validate_ok = pipe.get("validate_ok", True)
-    files_exist = all(os.path.exists(os.path.join(args.outdir, f))
-                      for f in ("figure.svg", "figure.pdf", "figure.png"))
-    if validate_ok and files_exist:
+    svg_ok = os.path.exists(os.path.join(args.outdir, "figure.svg"))
+    core_ok = all(os.path.exists(os.path.join(args.outdir, f))
+                  for f in ("figure.svg", "figure.pdf", "figure.png"))
+    hard = bool((validate or {}).get("hard_errors"))
+    # soft issues (exit 1) are advisory and must NOT downgrade the status; only missing
+    # files or hard errors do. run_pipeline already aborts on hard errors.
+    if core_ok and not hard:
         status = "success"
-    elif files_exist:
+    elif svg_ok:
         status = "partial"
     else:
         status = "failed"
