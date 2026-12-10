@@ -23,7 +23,7 @@ description: 依据给定科研材料生成或编辑可复用的生物机制图/
    ```bash
    python3 scripts/run_pipeline.py --spec /app/work/spec.json --outdir /app/output
    ```
-   内部依次执行 `validate_pathway.py`（命名/语义/拓扑硬错退出非零）→ `render_pathway.py`（分层 SVG + matplotlib PDF/PNG）→ `export_figure.py`（EPS/TIFF + 字体/DPI 检查）。
+   内部依次执行 `validate_pathway.py`（命名/语义/拓扑硬错退出非零；关系类型与原文动词矛盾、修饰动词张冠李戴时报软问题）→ `render_pathway.py`（分层 SVG + matplotlib PDF/PNG）→ `export_figure.py`（EPS/TIFF + 字体/DPI 检查）。
 6. **组装 result.json**：
    ```bash
    python3 scripts/make_result.py --case /input/case.json --spec /app/work/spec.json \
@@ -58,7 +58,7 @@ python3 scripts/run_pipeline.py --spec assets/example-pathway.json --outdir /tmp
 ## 自查清单
 
 - [ ] 每个实体有 `entity_type`/`species` 与 `entity_id` 或 `source`；同名异义、异名同义已消歧。
-- [ ] 每条边 `type` 语义正确、`evidence` 明确、`source` 可回溯；修饰类用 P/Ub/Me/Ac 标注。
+- [ ] 每条边 `type` 语义正确、`evidence` 明确、`source` 可回溯；修饰类用 P/Ub/Me/Ac 标注；激活/抑制极性、修饰动词与 verbatim 不矛盾。
 - [ ] 区室层级正确（受体在膜、转录因子在核）；分支/反馈环走向正确。
 - [ ] 图例 `category`/`color` 与图面实体一一对应。
 - [ ] `result.json` 回填 `output_contract` 全字段 + `case_id` + status/sources/uncertainty/change_log。

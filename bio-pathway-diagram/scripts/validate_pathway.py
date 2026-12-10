@@ -21,6 +21,29 @@ REL_TYPES = {"activation", "inhibition", "phosphorylation", "ubiquitination", "m
 EVIDENCE = {"strong", "moderate", "weak", "speculative"}
 COMPARTMENT_KINDS = {"extracellular", "membrane", "cytoplasm", "nucleus", "organelle", "cell", "generic"}
 
+# bilingual interaction-verb keywords for semantic cross-checking (soft, advisory only):
+# the relation type must not contradict the source verbatim wording. The rubric's #1
+# failure is 抑制画成激活; modification types (phosphorylation/ubiquitination/...) are
+# also easily confused by agents.
+ACTIVATION_WORDS = ["activates", "activate", "activation", "induces", "induce", "promotes",
+                    "promote", "upregulates", "up-regulates", "stimulates", "stimulate",
+                    "enhances", "enhance", "drives", "driving",
+                    "激活", "促进", "诱导", "上调", "活化", "增强", "驱动"]
+INHIBITION_WORDS = ["inhibits", "inhibit", "inhibition", "represses", "repress", "suppresses",
+                    "suppress", "downregulates", "down-regulates", "blocks", "block",
+                    "attenuates", "attenuate", "reduces", "reduce", "impairs", "impair",
+                    "抑制", "阻断", "下调", "失活", "降低", "减弱", "削弱"]
+MOD_WORDS = {
+    "phosphorylation": ["phosphoryl", "磷酸化", "磷酸"],
+    "ubiquitination": ["ubiquitin", "泛素化", "泛素"],
+    "methylation": ["methyl", "甲基化", "甲基"],
+    "acetylation": ["acetyl", "乙酰化", "乙酰"],
+}
+
+
+def _has_any(text, words):
+    return any(w in text for w in words)
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -89,6 +112,22 @@ def main():
             issues.append("relation %s missing evidence strength" % rid)
         if r.get("from") == r.get("to") and rt != "generic":
             issues.append("relation %s is a self-loop; mark feedback if intentional" % rid)
+
+        # semantic cross-check: relation type must not contradict the source wording.
+        # check verbatim only (the relation's own label mirrors the type and would mask errors).
+        vtxt = ((r.get("source") or {}).get("verbatim", "") or "").lower()
+        if rt in ("activation",) and _has_any(vtxt, INHIBITION_WORDS) and not _has_any(vtxt, ACTIVATION_WORDS):
+            issues.append("relation %s: type=activation but wording suggests inhibition" % rid)
+        if rt in ("inhibition",) and _has_any(vtxt, ACTIVATION_WORDS) and not _has_any(vtxt, INHIBITION_WORDS):
+            issues.append("relation %s: type=inhibition but wording suggests activation" % rid)
+        if rt in MOD_WORDS:
+            own = MOD_WORDS[rt]
+            others = [w for k, ws in MOD_WORDS.items() if k != rt for w in ws]
+            if not _has_any(vtxt, own) and _has_any(vtxt, others):
+                issues.append("relation %s: type=%s but wording suggests a different modification"
+                              % (rid, rt))
+            elif not _has_any(vtxt, own):
+                issues.append("relation %s: type=%s but verbatim does not mention it" % (rid, rt))
 
     # missing direction info on the whole spec
     if not spec.get("title"):
