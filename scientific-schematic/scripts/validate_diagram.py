@@ -20,9 +20,41 @@ REL_TYPES = {"activation", "activates", "inhibition", "inhibits", "represses", "
              "transport", "regulates", "generic"}
 DIRECTIONS = {"forward", "backward", "bidirectional", "unknown"}
 
+# bilingual polarity keywords; only activation/inhibition are directional enough for
+# high-signal automated checking (the rubric's #1 failure: 抑制画成激活).
+ACTIVATION_WORDS = ["activates", "activate", "activation", "induces", "induce", "promotes",
+                    "promote", "upregulates", "up-regulates", "stimulates", "stimulate",
+                    "enhances", "enhance", "drives", "increases", "increase",
+                    "激活", "促进", "诱导", "上调", "活化", "增强", "提高", "驱动"]
+INHIBITION_WORDS = ["inhibits", "inhibit", "inhibition", "represses", "repress", "suppresses",
+                    "suppress", "downregulates", "down-regulates", "decreases", "decrease",
+                    "blocks", "block", "attenuates", "attenuate", "reduces", "reduce", "impairs",
+                    "抑制", "阻断", "下调", "失活", "降低", "减弱", "削弱"]
+
 
 def _norm_rel(t):
     return (t or "").strip().lower().replace("-", "").replace(" ", "_")
+
+
+def _rel_group(t):
+    t = _norm_rel(t)
+    if t in ("activation", "activates"):
+        return "activation"
+    if t in ("inhibition", "inhibits", "represses", "suppresses"):
+        return "inhibition"
+    if t in ("binding", "binds", "interacts"):
+        return "binding"
+    if t in ("contains", "part_of"):
+        return "contains"
+    if t in ("conversion", "converts"):
+        return "conversion"
+    if t == "transport":
+        return "transport"
+    return None  # regulates/generic: ambiguous, skip keyword check
+
+
+def _has_any(text, words):
+    return any(w in text for w in words)
 
 
 def main():
@@ -48,6 +80,7 @@ def main():
         issues.append("no relations - a schematic needs at least one edge")
 
     eids = []
+    elab = {}
     seen = set()
     for e in entities:
         eid = e.get("id")
@@ -58,6 +91,7 @@ def main():
             issues.append("duplicate entity id '%s'" % eid)
         seen.add(eid)
         eids.append(eid)
+        elab[eid] = e.get("label", "")
         if not e.get("label"):
             issues.append("entity '%s' missing label" % eid)
         if not (e.get("source") or {}).get("ref"):
@@ -79,6 +113,25 @@ def main():
             issues.append("relation '%s' unknown direction '%s'" % (rid, r.get("direction")))
         if not (r.get("source") or {}).get("ref"):
             issues.append("relation '%s' missing source.ref (untraceable)" % rid)
+
+        # polarity: relation type must not contradict the source verbatim wording
+        # (check verbatim only; the relation's own label mirrors the type and would mask errors)
+        text = ((r.get("source") or {}).get("verbatim", "") or "").lower()
+        grp = _rel_group(r.get("type"))
+        if grp == "activation" and _has_any(text, INHIBITION_WORDS) and not _has_any(text, ACTIVATION_WORDS):
+            issues.append("relation '%s': type=activation but wording suggests inhibition" % rid)
+        if grp == "inhibition" and _has_any(text, ACTIVATION_WORDS) and not _has_any(text, INHIBITION_WORDS):
+            issues.append("relation '%s': type=inhibition but wording suggests activation" % rid)
+
+        # upstream/downstream order: verbatim should list from-label before to-label
+        vtxt = (r.get("source") or {}).get("verbatim", "")
+        fl, tl = elab.get(r.get("from"), ""), elab.get(r.get("to"), "")
+        if vtxt and fl and tl and fl != tl and len(fl) >= 3 and len(tl) >= 3:
+            v = vtxt.lower()
+            fi, ti = v.find(fl.lower()), v.find(tl.lower())
+            if fi != -1 and ti != -1 and ti < fi:
+                issues.append("relation '%s': verbatim lists '%s' before '%s' (check from/to direction)"
+                              % (rid, tl, fl))
 
     # containment must be acyclic (contains/part_of)
     contains = [(r.get("from"), r.get("to")) for r in relations
@@ -111,6 +164,9 @@ def main():
     colors = [it.get("color") for it in legend_items if it.get("color")]
     if len(set(colors)) != len(colors):
         issues.append("duplicate legend colors - each category needs a distinct color")
+    shapes = [it.get("shape") for it in legend_items if it.get("shape")]
+    if len(set(shapes)) != len(shapes):
+        issues.append("duplicate legend shapes - each category needs a distinct shape")
 
     used_cats = {e.get("category") for e in entities if e.get("category")}
     for cat in used_cats:
@@ -119,6 +175,15 @@ def main():
     for cat in legend_cats:
         if cat not in used_cats:
             issues.append("legend category '%s' is never used by any entity" % cat)
+
+    # an entity that pins its own shape must agree with its category's legend shape
+    legend_by_cat = {it.get("category"): it for it in legend_items if it.get("category")}
+    for e in entities:
+        cat, eshape = e.get("category"), e.get("shape")
+        lshape = (legend_by_cat.get(cat) or {}).get("shape") if cat else None
+        if cat and eshape and lshape and eshape != lshape:
+            issues.append("entity '%s' shape '%s' != legend shape '%s' for category '%s'"
+                          % (e.get("id"), eshape, lshape, cat))
 
     if data_cats:
         if set(data_cats) != set(legend_cats):
