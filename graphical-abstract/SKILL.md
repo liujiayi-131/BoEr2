@@ -55,9 +55,10 @@ python3 scripts/run_pipeline.py --spec assets/example-abstract.json --outdir /tm
 
 ## 自查清单
 
-- [ ] 问题/方法/结果/结论四面板齐全，keypoint 与 caption_only 分工清楚。
-- [ ] 核心结果有 data_encoding，图例/色阶/单位与原始数据一一对应。
-- [ ] 数据编码用色盲/灰度安全调色板；一个通道只编码一个字段。
+- [ ] 问题/方法/结果/结论四面板齐全，keypoint 与 caption_only 分工清楚，面板按阅读顺序编号。
+- [ ] 核心结果有 data_encoding，图例/色阶/单位与原始数据一一对应；每个编码实体带数值+单位标注。
+- [ ] 长度通道柱高基线对齐（条形图），颜色通道用色盲/灰度安全调色板；一个通道只编码一个字段。
+- [ ] 有尺度信息则加 scale_bar 比例尺（value/unit/px）。
 - [ ] 每个实体/关系/数值有 source 可回溯。
 - [ ] `result.json` 回填 `output_contract` 全字段 + case_id + status/sources/uncertainty/change_log。
 - [ ] SVG/PDF/PNG 已产出，字体嵌入、DPI 达标。

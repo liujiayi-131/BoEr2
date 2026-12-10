@@ -97,15 +97,30 @@ def _base_size(label, shape):
 def entity_size(e, data_encoding):
     w, h = _base_size(e.get("label", ""), e.get("shape", "rounded"))
     de, value = _resolve(e, data_encoding)
-    if de and value is not None and de.get("channel") in ("length", "area"):
+    if de and value is not None and de.get("channel") == "area":
         mn, mx = de.get("min", 0), de.get("max", 1)
         t = (value - mn) / (mx - mn) if mx > mn else 0.5
         factor = 0.55 + 0.85 * max(0.0, min(1.0, t))
-        if de.get("channel") == "length":
-            return w * factor, h
         s = math.sqrt(factor)
         return w * s, h * s
     return w, h
+
+
+def _bar_factor(e, data_encoding):
+    """length channel -> bar height factor + (value, unit), so bars grow from a baseline."""
+    de, value = _resolve(e, data_encoding)
+    if de and value is not None and de.get("channel") == "length":
+        mn, mx = de.get("min", 0), de.get("max", 1)
+        t = (value - mn) / (mx - mn) if mx > mn else 0.5
+        return 0.55 + 0.85 * max(0.0, min(1.0, t)), value, de.get("unit", "")
+    return None, None, ""
+
+
+def _value_str(e, data_encoding):
+    de, value = _resolve(e, data_encoding)
+    if de and value is not None:
+        return "%g %s" % (value, de.get("unit", ""))
+    return ""
 
 
 def layout(spec, entities):
@@ -211,7 +226,7 @@ def _shape_mp(shape, cx, cy, w, h, fill):
 
 
 def build_svg(spec, positions, canvas_w, canvas_h, entities, relations, panel_boxes,
-              legend, font, data_legend_top):
+              legend, font, data_legend_top, scale_bar=None):
     markers = (
         '<defs>\n'
         '<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
@@ -222,10 +237,15 @@ def build_svg(spec, positions, canvas_w, canvas_h, entities, relations, panel_bo
         'orient="auto"><path d="M0,5 L5,0 L10,5 L5,10 z" fill="#fff" stroke="#333"/></marker>\n'
         '</defs>\n')
     panel_parts = []
-    for pb in panel_boxes:
+    for pi, pb in enumerate(panel_boxes):
         role_label, role_color = ROLE.get(pb["role"], ("", "#999"))
         panel_parts.append('<rect x="%g" y="%g" width="%g" height="%g" fill="#FFFFFF" '
                            'stroke="#B0B6BF" stroke-width="1.2" rx="8"/>' % (pb["x"], pb["y"], pb["w"], pb["h"]))
+        panel_parts.append('<circle cx="%g" cy="%g" r="9" fill="#555"/>'
+                           '<text x="%g" y="%g" text-anchor="middle" font-family="%s" font-size="9" '
+                           'fill="#fff">%d</text>'
+                           % (pb["x"] + pb["w"] - 16, pb["y"] + 16, pb["x"] + pb["w"] - 16,
+                              pb["y"] + 19, font, pi + 1))
         panel_parts.append('<rect x="%g" y="%g" width="%g" height="18" rx="4" fill="%s"/>'
                            % (pb["x"] + 10, pb["y"] + 8, len(role_label) * 12 + 14, role_color))
         panel_parts.append('<text x="%g" y="%g" font-family="%s" font-size="10" fill="#fff">%s</text>'
@@ -261,10 +281,27 @@ def build_svg(spec, positions, canvas_w, canvas_h, entities, relations, panel_bo
         cx, cy = x + w / 2, y + h / 2
         fill = entity_fill(e, spec.get("data_encoding", []), legend)
         shape = e.get("shape", "rounded")
-        node_parts.append(_shape_svg(shape, cx, cy, w, h, fill, "#333333"))
-        label_parts.append('<text x="%g" y="%g" text-anchor="middle" dominant-baseline="middle" '
-                           'font-family="%s" font-size="9" fill="#111">%s</text>'
-                           % (cx, cy + 1, font, escape_text(e.get("label", ""))))
+        bf, bval, bunit = _bar_factor(e, spec.get("data_encoding", []))
+        if bf is not None:
+            bar_h = h * bf
+            node_parts.append('<rect x="%g" y="%g" width="%g" height="%g" fill="%s" '
+                              'stroke="#333" stroke-width="1.2"/>' % (x, y + h - bar_h, w, bar_h, fill))
+            label_parts.append('<text x="%g" y="%g" text-anchor="middle" font-family="%s" '
+                               'font-size="8.5" fill="#111" font-weight="bold">%g %s</text>'
+                               % (cx, y + h - bar_h - 5, font, bval, bunit))
+            label_parts.append('<text x="%g" y="%g" text-anchor="middle" font-family="%s" '
+                               'font-size="8" fill="#111">%s</text>'
+                               % (cx, y + h + 10, font, escape_text(e.get("label", ""))))
+        else:
+            node_parts.append(_shape_svg(shape, cx, cy, w, h, fill, "#333333"))
+            label_parts.append('<text x="%g" y="%g" text-anchor="middle" dominant-baseline="middle" '
+                               'font-family="%s" font-size="9" fill="#111">%s</text>'
+                               % (cx, cy + 1, font, escape_text(e.get("label", ""))))
+            vs = _value_str(e, spec.get("data_encoding", []))
+            if vs:
+                label_parts.append('<text x="%g" y="%g" text-anchor="middle" font-family="%s" '
+                                   'font-size="8" fill="#333" font-weight="bold">%s</text>'
+                                   % (cx, cy + h / 2 + 10, font, vs))
     legend_parts = ['<g id="legend">']
     lx, ly = 30.0, data_legend_top + 8.0
     for it in spec.get("legend", {}).get("items", []):
@@ -305,7 +342,7 @@ def build_svg(spec, positions, canvas_w, canvas_h, entities, relations, panel_bo
                 r = 6 + 8 * frac
                 if ch == "length":
                     dl_parts.append('<rect x="%g" y="%g" width="%g" height="8" fill="#888"/>'
-                                    % (dlx, dly, 10 + 26 * frac, 8))
+                                    % (dlx, dly, 10 + 26 * frac))
                 else:
                     dl_parts.append('<ellipse cx="%g" cy="%g" rx="%g" ry="%g" fill="#888"/>'
                                     % (dlx + 10 + 18 * frac, dly + 6, r * 0.7, r * 0.7))
@@ -314,6 +351,22 @@ def build_svg(spec, positions, canvas_w, canvas_h, entities, relations, panel_bo
                 dlx += 44
             dlx += 30
     dl_parts.append('</g>')
+    scale_parts = []
+    if scale_bar:
+        px = float(scale_bar.get("px", 120))
+        val, unit = scale_bar.get("value", ""), scale_bar.get("unit", "")
+        sx = canvas_w - px - 24
+        sy = data_legend_top - 24
+        scale_parts.append('<g id="scale-bar">')
+        scale_parts.append('<line x1="%g" y1="%g" x2="%g" y2="%g" stroke="#111" stroke-width="1.4"/>'
+                           % (sx, sy, sx + px, sy))
+        scale_parts.append('<line x1="%g" y1="%g" x2="%g" y2="%g" stroke="#111" stroke-width="1.4"/>'
+                           % (sx, sy - 4, sx, sy + 4))
+        scale_parts.append('<line x1="%g" y1="%g" x2="%g" y2="%g" stroke="#111" stroke-width="1.4"/>'
+                           % (sx + px, sy - 4, sx + px, sy + 4))
+        scale_parts.append('<text x="%g" y="%g" text-anchor="middle" font-family="%s" font-size="9" '
+                           'fill="#111">%s %s</text>' % (sx + px / 2, sy - 6, font, val, unit))
+        scale_parts.append('</g>')
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<svg xmlns="http://www.w3.org/2000/svg" width="%g" height="%g" viewBox="0 0 %g %g" '
             'font-family="%s">\n' % (canvas_w, canvas_h, canvas_w, canvas_h, font)
@@ -323,20 +376,24 @@ def build_svg(spec, positions, canvas_w, canvas_h, entities, relations, panel_bo
             + '<g id="nodes">\n' + "\n".join(node_parts) + "\n</g>\n"
             + '<g id="labels">\n' + "\n".join(label_parts) + "\n</g>\n"
             + "\n".join(legend_parts) + "\n"
-            + "\n".join(dl_parts) + "\n</svg>\n")
+            + "\n".join(dl_parts) + "\n"
+            + "\n".join(scale_parts) + "\n</svg>\n")
 
 
 def draw_matplotlib(spec, positions, canvas_w, canvas_h, entities, relations, panel_boxes,
-                    legend, out_pdf, out_png, dpi, data_legend_top):
+                    legend, out_pdf, out_png, dpi, data_legend_top, scale_bar=None):
     fig = plt.figure(figsize=(canvas_w / 96, canvas_h / 96))
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, canvas_w)
     ax.set_ylim(canvas_h, 0)
     ax.axis("off")
-    for pb in panel_boxes:
+    for pi, pb in enumerate(panel_boxes):
         role_label, role_color = ROLE.get(pb["role"], ("", "#999"))
         ax.add_patch(Rectangle((pb["x"], pb["y"]), pb["w"], pb["h"], facecolor="#FFFFFF",
                                edgecolor="#B0B6BF", lw=1.2))
+        ax.add_patch(Circle((pb["x"] + pb["w"] - 16, pb["y"] + 16), 9, facecolor="#555"))
+        ax.text(pb["x"] + pb["w"] - 16, pb["y"] + 19, str(pi + 1), ha="center", va="center",
+                fontsize=8, color="#fff")
         ax.add_patch(Rectangle((pb["x"] + 10, pb["y"] + 8), len(role_label) * 12 + 14, 18,
                                facecolor=role_color))
         ax.text(pb["x"] + 17, pb["y"] + 20, role_label, ha="left", va="center", fontsize=9, color="#fff")
@@ -373,8 +430,21 @@ def draw_matplotlib(spec, positions, canvas_w, canvas_h, entities, relations, pa
         x, y, w, h = positions[e["id"]]
         cx, cy = x + w / 2, y + h / 2
         fill = entity_fill(e, spec.get("data_encoding", []), legend)
-        ax.add_patch(_shape_mp(e.get("shape", "rounded"), cx, cy, w, h, fill))
-        ax.text(cx, cy, e.get("label", ""), ha="center", va="center", fontsize=8.5, color="#111")
+        shape = e.get("shape", "rounded")
+        bf, bval, bunit = _bar_factor(e, spec.get("data_encoding", []))
+        if bf is not None:
+            bar_h = h * bf
+            ax.add_patch(Rectangle((x, y + h - bar_h), w, bar_h, facecolor=fill, edgecolor="#333", lw=1.2))
+            ax.text(cx, y + h - bar_h - 5, "%g %s" % (bval, bunit), ha="center", va="center",
+                    fontsize=8, color="#111", fontweight="bold")
+            ax.text(cx, y + h + 10, e.get("label", ""), ha="center", va="center", fontsize=8, color="#111")
+        else:
+            ax.add_patch(_shape_mp(shape, cx, cy, w, h, fill))
+            ax.text(cx, cy, e.get("label", ""), ha="center", va="center", fontsize=8.5, color="#111")
+            vs = _value_str(e, spec.get("data_encoding", []))
+            if vs:
+                ax.text(cx, cy + h / 2 + 10, vs, ha="center", va="center", fontsize=7.5, color="#333",
+                        fontweight="bold")
     lx, ly = 30.0, data_legend_top + 8.0
     for it in spec.get("legend", {}).get("items", []):
         ax.add_patch(Rectangle((lx, ly - 7), 14, 14, facecolor=it.get("color", "#4F81BD"),
@@ -410,6 +480,15 @@ def draw_matplotlib(spec, positions, canvas_w, canvas_h, entities, relations, pa
                 ax.text(dlx + 4, dly + 22, lab, ha="left", va="center", fontsize=8, color="#333")
                 dlx += 44
             dlx += 30
+    if scale_bar:
+        px = float(scale_bar.get("px", 120))
+        val, unit = scale_bar.get("value", ""), scale_bar.get("unit", "")
+        sx = canvas_w - px - 24
+        sy = data_legend_top - 24
+        ax.plot([sx, sx + px], [sy, sy], color="#111", lw=1.4)
+        ax.plot([sx, sx], [sy - 4, sy + 4], color="#111", lw=1.4)
+        ax.plot([sx + px, sx + px], [sy - 4, sy + 4], color="#111", lw=1.4)
+        ax.text(sx + px / 2, sy - 6, "%s %s" % (val, unit), ha="center", va="center", fontsize=8, color="#111")
     if out_pdf:
         os.makedirs(os.path.dirname(os.path.abspath(out_pdf)) or ".", exist_ok=True)
         fig.savefig(out_pdf, format="pdf")
@@ -458,15 +537,16 @@ def main():
                     "w": pb["w"] * scale, "h": pb["h"] * scale} for pb in panel_boxes]
     canvas_w, canvas_h = nat_w * scale, nat_h * scale
     data_legend_top = panel_grid_h * scale
+    scale_bar = spec.get("scale_bar")
 
     svg = build_svg(spec, positions, canvas_w, canvas_h, entities, relations, panel_boxes,
-                    legend, args.font, data_legend_top)
+                    legend, args.font, data_legend_top, scale_bar)
     os.makedirs(os.path.dirname(os.path.abspath(args.out)) or ".", exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as f:
         f.write(svg)
 
     draw_matplotlib(spec, positions, canvas_w, canvas_h, entities, relations, panel_boxes,
-                    legend, args.pdf, args.png, args.dpi, data_legend_top)
+                    legend, args.pdf, args.png, args.dpi, data_legend_top, scale_bar)
 
     report = {
         "output": args.out,

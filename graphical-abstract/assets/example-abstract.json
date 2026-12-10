@@ -5,75 +5,332 @@
   "title": "示意：缺氧稳定 HIF-1α 并促进血管生成",
   "caption": "示意图注（不进图面）：n=3，数据为均值±SD；VEGF 表达单位 FPKM；* p<0.05。",
   "panels": [
-    {"id": "P1", "title": "Question", "role": "question",
-     "keypoint": "缺氧如何稳定 HIF-1α？",
-     "on_figure": "缺氧、HIF-1α、血管生成三个实体", "caption_only": "实验体系与细胞系"},
-    {"id": "P2", "title": "Method", "role": "method",
-     "keypoint": "缺氧培养 + 免疫印迹 + 成管实验",
-     "on_figure": "三个方法步骤", "caption_only": "具体抗体与培养条件"},
-    {"id": "P3", "title": "Result", "role": "result",
-     "keypoint": "缺氧升高 VEGF 表达与成管数",
-     "on_figure": "VEGF 柱与成管圆（颜色/面积编码数值）", "caption_only": "统计检验方法"},
-    {"id": "P4", "title": "Conclusion", "role": "conclusion",
-     "keypoint": "HIF-1α 稳定 → VEGF↑ → 血管生成↑",
-     "on_figure": "机制链箭头", "caption_only": "局限性"}
+    {
+      "id": "P1",
+      "title": "Question",
+      "role": "question",
+      "keypoint": "缺氧如何稳定 HIF-1α？",
+      "on_figure": "缺氧、HIF-1α、血管生成三个实体",
+      "caption_only": "实验体系与细胞系"
+    },
+    {
+      "id": "P2",
+      "title": "Method",
+      "role": "method",
+      "keypoint": "缺氧培养 + 免疫印迹 + 成管实验",
+      "on_figure": "三个方法步骤",
+      "caption_only": "具体抗体与培养条件"
+    },
+    {
+      "id": "P3",
+      "title": "Result",
+      "role": "result",
+      "keypoint": "缺氧升高 VEGF 表达与成管数",
+      "on_figure": "VEGF 柱与成管圆（颜色/面积编码数值）",
+      "caption_only": "统计检验方法"
+    },
+    {
+      "id": "P4",
+      "title": "Conclusion",
+      "role": "conclusion",
+      "keypoint": "HIF-1α 稳定 → VEGF↑ → 血管生成↑",
+      "on_figure": "机制链箭头",
+      "caption_only": "局限性"
+    }
   ],
   "entities": [
-    {"id": "HYPOXIA", "label": "缺氧", "entity_type": "condition", "panel": "P1", "shape": "ellipse",
-     "source": {"ref": "demo", "verbatim": "hypoxia"}},
-    {"id": "HIF", "label": "HIF-1α", "entity_type": "molecule", "panel": "P1", "shape": "rounded",
-     "source": {"ref": "demo", "verbatim": "HIF-1α"}},
-    {"id": "ANGIO", "label": "血管生成", "entity_type": "process", "panel": "P1", "shape": "rounded",
-     "source": {"ref": "demo", "verbatim": "angiogenesis"}},
-    {"id": "M1", "label": "缺氧培养", "entity_type": "process", "panel": "P2", "shape": "rounded",
-     "source": {"ref": "demo", "verbatim": "hypoxic culture"}},
-    {"id": "M2", "label": "免疫印迹", "entity_type": "process", "panel": "P2", "shape": "rounded",
-     "source": {"ref": "demo", "verbatim": "western blot"}},
-    {"id": "M3", "label": "成管实验", "entity_type": "process", "panel": "P2", "shape": "rounded",
-     "source": {"ref": "demo", "verbatim": "tube formation assay"}},
-    {"id": "VEGF_N", "label": "VEGF 常氧", "entity_type": "result", "panel": "P3", "shape": "rect",
-     "encoding": {"field": "VEGF_expression", "value": 2.1},
-     "source": {"ref": "demo Fig2", "verbatim": "VEGF FPKM=2.1 (normoxia)"}},
-    {"id": "VEGF_H", "label": "VEGF 缺氧", "entity_type": "result", "panel": "P3", "shape": "rect",
-     "encoding": {"field": "VEGF_expression", "value": 8.4},
-     "source": {"ref": "demo Fig2", "verbatim": "VEGF FPKM=8.4 (hypoxia)"}},
-    {"id": "TUBE_N", "label": "成管数 常氧", "entity_type": "result", "panel": "P3", "shape": "circle",
-     "encoding": {"field": "tube_count", "value": 18},
-     "source": {"ref": "demo Fig3", "verbatim": "tube count=18 (normoxia)"}},
-    {"id": "TUBE_H", "label": "成管数 缺氧", "entity_type": "result", "panel": "P3", "shape": "circle",
-     "encoding": {"field": "tube_count", "value": 72},
-     "source": {"ref": "demo Fig3", "verbatim": "tube count=72 (hypoxia)"}},
-    {"id": "C_HIF", "label": "HIF-1α", "entity_type": "molecule", "panel": "P4", "shape": "rounded",
-     "source": {"ref": "demo", "verbatim": "HIF-1α"}},
-    {"id": "C_VEGF", "label": "VEGF", "entity_type": "molecule", "panel": "P4", "shape": "rounded",
-     "source": {"ref": "demo", "verbatim": "VEGF"}},
-    {"id": "C_ANGIO", "label": "血管生成", "entity_type": "process", "panel": "P4", "shape": "rounded",
-     "source": {"ref": "demo", "verbatim": "angiogenesis"}}
+    {
+      "id": "HYPOXIA",
+      "label": "缺氧",
+      "entity_type": "condition",
+      "panel": "P1",
+      "shape": "ellipse",
+      "source": {
+        "ref": "demo",
+        "verbatim": "hypoxia"
+      }
+    },
+    {
+      "id": "HIF",
+      "label": "HIF-1α",
+      "entity_type": "molecule",
+      "panel": "P1",
+      "shape": "rounded",
+      "source": {
+        "ref": "demo",
+        "verbatim": "HIF-1α"
+      }
+    },
+    {
+      "id": "ANGIO",
+      "label": "血管生成",
+      "entity_type": "process",
+      "panel": "P1",
+      "shape": "rounded",
+      "source": {
+        "ref": "demo",
+        "verbatim": "angiogenesis"
+      }
+    },
+    {
+      "id": "M1",
+      "label": "缺氧培养",
+      "entity_type": "process",
+      "panel": "P2",
+      "shape": "rounded",
+      "source": {
+        "ref": "demo",
+        "verbatim": "hypoxic culture"
+      }
+    },
+    {
+      "id": "M2",
+      "label": "免疫印迹",
+      "entity_type": "process",
+      "panel": "P2",
+      "shape": "rounded",
+      "source": {
+        "ref": "demo",
+        "verbatim": "western blot"
+      }
+    },
+    {
+      "id": "M3",
+      "label": "成管实验",
+      "entity_type": "process",
+      "panel": "P2",
+      "shape": "rounded",
+      "source": {
+        "ref": "demo",
+        "verbatim": "tube formation assay"
+      }
+    },
+    {
+      "id": "VEGF_N",
+      "label": "VEGF 常氧",
+      "entity_type": "result",
+      "panel": "P3",
+      "shape": "rect",
+      "encoding": {
+        "field": "VEGF_expression",
+        "value": 2.1
+      },
+      "source": {
+        "ref": "demo Fig2",
+        "verbatim": "VEGF FPKM=2.1 (normoxia)"
+      }
+    },
+    {
+      "id": "VEGF_H",
+      "label": "VEGF 缺氧",
+      "entity_type": "result",
+      "panel": "P3",
+      "shape": "rect",
+      "encoding": {
+        "field": "VEGF_expression",
+        "value": 8.4
+      },
+      "source": {
+        "ref": "demo Fig2",
+        "verbatim": "VEGF FPKM=8.4 (hypoxia)"
+      }
+    },
+    {
+      "id": "TUBE_N",
+      "label": "成管数 常氧",
+      "entity_type": "result",
+      "panel": "P3",
+      "shape": "rect",
+      "encoding": {
+        "field": "tube_count",
+        "value": 18
+      },
+      "source": {
+        "ref": "demo Fig3",
+        "verbatim": "tube count=18 (normoxia)"
+      }
+    },
+    {
+      "id": "TUBE_H",
+      "label": "成管数 缺氧",
+      "entity_type": "result",
+      "panel": "P3",
+      "shape": "rect",
+      "encoding": {
+        "field": "tube_count",
+        "value": 72
+      },
+      "source": {
+        "ref": "demo Fig3",
+        "verbatim": "tube count=72 (hypoxia)"
+      }
+    },
+    {
+      "id": "C_HIF",
+      "label": "HIF-1α",
+      "entity_type": "molecule",
+      "panel": "P4",
+      "shape": "rounded",
+      "source": {
+        "ref": "demo",
+        "verbatim": "HIF-1α"
+      }
+    },
+    {
+      "id": "C_VEGF",
+      "label": "VEGF",
+      "entity_type": "molecule",
+      "panel": "P4",
+      "shape": "rounded",
+      "source": {
+        "ref": "demo",
+        "verbatim": "VEGF"
+      }
+    },
+    {
+      "id": "C_ANGIO",
+      "label": "血管生成",
+      "entity_type": "process",
+      "panel": "P4",
+      "shape": "rounded",
+      "source": {
+        "ref": "demo",
+        "verbatim": "angiogenesis"
+      }
+    }
   ],
   "relations": [
-    {"id": "R1", "from": "HYPOXIA", "to": "HIF", "type": "arrow", "source": {"ref": "demo", "verbatim": "hypoxia stabilizes HIF-1α"}},
-    {"id": "R2", "from": "HIF", "to": "ANGIO", "type": "arrow", "source": {"ref": "demo", "verbatim": "HIF-1α promotes angiogenesis"}},
-    {"id": "R3", "from": "M1", "to": "M2", "type": "arrow", "source": {"ref": "demo", "verbatim": "step order"}},
-    {"id": "R4", "from": "M2", "to": "M3", "type": "arrow", "source": {"ref": "demo", "verbatim": "step order"}},
-    {"id": "R5", "from": "C_HIF", "to": "C_VEGF", "type": "arrow", "source": {"ref": "demo", "verbatim": "HIF-1α upregulates VEGF"}},
-    {"id": "R6", "from": "C_VEGF", "to": "C_ANGIO", "type": "arrow", "source": {"ref": "demo", "verbatim": "VEGF induces angiogenesis"}}
+    {
+      "id": "R1",
+      "from": "HYPOXIA",
+      "to": "HIF",
+      "type": "arrow",
+      "source": {
+        "ref": "demo",
+        "verbatim": "hypoxia stabilizes HIF-1α"
+      }
+    },
+    {
+      "id": "R2",
+      "from": "HIF",
+      "to": "ANGIO",
+      "type": "arrow",
+      "source": {
+        "ref": "demo",
+        "verbatim": "HIF-1α promotes angiogenesis"
+      }
+    },
+    {
+      "id": "R3",
+      "from": "M1",
+      "to": "M2",
+      "type": "arrow",
+      "source": {
+        "ref": "demo",
+        "verbatim": "step order"
+      }
+    },
+    {
+      "id": "R4",
+      "from": "M2",
+      "to": "M3",
+      "type": "arrow",
+      "source": {
+        "ref": "demo",
+        "verbatim": "step order"
+      }
+    },
+    {
+      "id": "R5",
+      "from": "C_HIF",
+      "to": "C_VEGF",
+      "type": "arrow",
+      "source": {
+        "ref": "demo",
+        "verbatim": "HIF-1α upregulates VEGF"
+      }
+    },
+    {
+      "id": "R6",
+      "from": "C_VEGF",
+      "to": "C_ANGIO",
+      "type": "arrow",
+      "source": {
+        "ref": "demo",
+        "verbatim": "VEGF induces angiogenesis"
+      }
+    }
   ],
   "data_encoding": [
-    {"channel": "color", "field": "VEGF_expression", "unit": "FPKM", "palette": "viridis",
-     "min": 0, "max": 10, "colorblind_safe": true, "grayscale_safe": true,
-     "source": {"ref": "demo Fig2", "verbatim": "VEGF FPKM"}},
-    {"channel": "area", "field": "tube_count", "unit": "count", "min": 0, "max": 100,
-     "colorblind_safe": true, "grayscale_safe": true,
-     "source": {"ref": "demo Fig3", "verbatim": "tube formation count"}}
+    {
+      "channel": "color",
+      "field": "VEGF_expression",
+      "unit": "FPKM",
+      "palette": "viridis",
+      "min": 0,
+      "max": 10,
+      "colorblind_safe": true,
+      "grayscale_safe": true,
+      "source": {
+        "ref": "demo Fig2",
+        "verbatim": "VEGF FPKM"
+      }
+    },
+    {
+      "channel": "length",
+      "field": "tube_count",
+      "unit": "count",
+      "min": 0,
+      "max": 100,
+      "colorblind_safe": true,
+      "grayscale_safe": true,
+      "source": {
+        "ref": "demo Fig3",
+        "verbatim": "tube formation count"
+      }
+    }
   ],
   "legend": {
     "items": [
-      {"category": "molecule", "label": "分子", "color": "#4F81BD"},
-      {"category": "process", "label": "过程", "color": "#93C47D"},
-      {"category": "condition", "label": "条件", "color": "#E8A33D"},
-      {"category": "result", "label": "结果", "color": "#D9534F"}
+      {
+        "category": "molecule",
+        "label": "分子",
+        "color": "#4F81BD"
+      },
+      {
+        "category": "process",
+        "label": "过程",
+        "color": "#93C47D"
+      },
+      {
+        "category": "condition",
+        "label": "条件",
+        "color": "#E8A33D"
+      },
+      {
+        "category": "result",
+        "label": "结果",
+        "color": "#D9534F"
+      }
     ]
   },
-  "canvas": {"width_mm": 174, "height_mm": 110, "grid": [2, 2]},
-  "export": {"width_mm": 174, "dpi": 600, "color_space": "rgb", "transparent": false}
+  "canvas": {
+    "width_mm": 174,
+    "height_mm": 110,
+    "grid": [
+      2,
+      2
+    ]
+  },
+  "export": {
+    "width_mm": 174,
+    "dpi": 600,
+    "color_space": "rgb",
+    "transparent": false
+  },
+  "scale_bar": {
+    "value": 10,
+    "unit": "µm",
+    "px": 120
+  }
 }

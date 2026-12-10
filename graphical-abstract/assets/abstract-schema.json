@@ -82,6 +82,11 @@
                   "properties": {"category": {"type": "string"}, "label": {"type": "string"}, "color": {"type": "string"}}}}
       }
     },
+    "scale_bar": {
+      "type": "object",
+      "description": "比例尺（显微/尺度类图形摘要）",
+      "properties": {"value": {"type": "number"}, "unit": {"type": "string"}, "px": {"type": "number", "description": "图面像素长度"}}
+    },
     "canvas": {"type": "object", "properties": {"width_mm": {"type": "number"}, "height_mm": {"type": "number"}, "grid": {"type": "array", "items": {"type": "integer"}}}},
     "export": {"type": "object", "properties": {"width_mm": {"type": "number"}, "dpi": {"type": "integer"}, "color_space": {"type": "string"}, "transparent": {"type": "boolean"}}}
   }

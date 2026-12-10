@@ -32,6 +32,7 @@
      "colorblind_safe": true, "grayscale_safe": true}
   ],
   "legend": {"items": []},
+  "scale_bar": {"value": 0, "unit": "", "px": 0},
   "caption": "",
   "validation": {"hard_errors": [], "issues": []},
   "export_report": {}

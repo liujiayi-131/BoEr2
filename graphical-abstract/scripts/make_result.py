@@ -54,7 +54,7 @@ def _contract_map(case, spec, outdir):
         "naming": spec.get("naming", {}),
         "panels": spec.get("panels", []), "panel_list": spec.get("panels", []),
         "data_encoding": spec.get("data_encoding", []), "encoding": spec.get("data_encoding", []),
-        "caption": spec.get("caption", ""),
+        "scale_bar": spec.get("scale_bar", {}), "caption": spec.get("caption", ""),
         "compartments": spec.get("compartments", []),
         "title": spec.get("title", ""),
     }
