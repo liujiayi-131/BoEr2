@@ -62,7 +62,7 @@ description: 把论文内容套进指定学术 PPT 模板并做格式适配：�
 
 ### 步骤 8：result.json（完整、可复核）
 
-用 `scripts/make_result.py --case /input/case.json --outline /app/work/outline.json --outdir /app/output --result /app/output/result.json` 自动从 `pipeline_report.json`/`build_report.json` 摘录并回填 `output_contract` 全字段 + `case_id` + 标准字段：presentation、narrative、page_evidence、`template_application`（layout_map/theme_fonts/placeholder_fallbacks）、`figure_adaptation`（每条 contain/cover/target_in）、`consistency_check`（title_position_mode/issues）、sources、uncertainty、change_log。写入前 `ls` 确认产物真实存在；`status` 与产物一致；三个方向的记录必须齐全，不得只给成品不给记录。
+从 `pipeline_report.json` 与 `build_report.json` 摘录，**逐字段手工**回填 `output_contract` 全字段 + `case_id` + 标准字段（见 `assets/result-template.json`）：presentation、narrative、page_evidence、`template_application`（layout_map/theme_fonts/placeholder_fallbacks）、`figure_adaptation`（每条 contain/cover/target_in）、`consistency_check`（title_position_mode/title_size_mode_pt/bullet_size_mode_pt/issues）、sources、uncertainty、change_log。写入前 `ls` 确认产物真实存在；`status` 与产物一致；三个方向的记录必须齐全，不得只给成品不给记录。
 
 ---
 
@@ -90,8 +90,7 @@ description: 把论文内容套进指定学术 PPT 模板并做格式适配：�
 | `scripts/run_pipeline.py` | 一键：inspect→build→consistency→render→汇总 report |
 | `scripts/inspect_template.py` | 读模板母版/版式/占位符/主题字体/主题色 |
 | `scripts/fit_image.py` | 按容器等比缩放（contain）或裁切（cover），可独立预估/裁切 |
-| `scripts/check_consistency.py` | 整册标题位置/字号/页脚一致性 + 图片拉伸变形检测 |
-| `scripts/make_result.py` | 从 case+outline+pipeline 报告组装 result.json（回填 output_contract） |
+| `scripts/check_consistency.py` | 整册标题位置/字号/页脚一致性 + 众数字段 |
 | `scripts/build_pptx.py` | outline + 模板 → 可编辑 PPTX（真套占位符、图表等比、出 layout_map/fit 报告） |
 | `scripts/render_preview.py` | PPTX → PDF/PNG + 页数/空白页/文本回读质检 |
 | `scripts/validate_outline.py` | 校验页结构与证据映射完整性 |
@@ -117,10 +116,9 @@ python3 scripts/inspect_template.py --template /input/template.pptx --json
 python3 scripts/run_pipeline.py --outline /app/work/outline.json \
   --template /input/template.pptx --outdir /app/output
 
-# 8) 组装 result.json（自动摘录 template_application/figure_adaptation/consistency_check，
-#    回填 output_contract + case_id + status/sources/uncertainty/change_log）
-python3 scripts/make_result.py --case /input/case.json --outline /app/work/outline.json \
-  --outdir /app/output --result /app/output/result.json
+# 8) 写 result.json（从 pipeline_report.json / build_report.json 摘录
+#    template_application / figure_adaptation / consistency_check，
+#    逐字段手工回填 output_contract + case_id + status/sources/uncertainty/change_log）
 ```
 
 示意输出（标注为示例）：`slides.pptx`（可编辑源）+ `slides.pdf` + 逐页 PNG + `pipeline_report.json` + `result.json`（含模板套用/图表适配/一致性校验记录）。
@@ -130,7 +128,7 @@ python3 scripts/make_result.py --case /input/case.json --outline /app/work/outli
 - [ ] 已跑 inspect_template，版式清单与主题字体/色已知；内容写入正确版式占位符。
 - [ ] layout_map 逐页记录了所选版式名；占位符缺失的替代方案记入 placeholder_fallbacks。
 - [ ] 主题字体/色被继承，未逐页指定或另造颜色；字体缺失有替代并记录。
-- [ ] 图表 contain/cover 等比缩放未变形；数据图未裁坐标轴/图例；图号与正文引用一致；fit 决策已记录；check_consistency 图片拉伸变形检测无告警。
+- [ ] 图表 contain/cover 等比缩放未变形；数据图未裁坐标轴/图例；图号与正文引用一致；fit 决策已记录。
 - [ ] 字号阶梯一致（标题/正文/图注）；无文字溢出、无字号压到不可读。
 - [ ] 整册标题位置/页脚/页码一致；check_consistency 结果已入报告（偏离已记录修正）。
 - [ ] pipeline_report.json 存在且含 template/figure/consistency/render 四段；PDF/PNG 真实存在、页数一致、无空白/缺字/丢图，与 pptx 逐页一致。

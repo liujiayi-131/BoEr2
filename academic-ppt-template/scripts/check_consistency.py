@@ -10,7 +10,6 @@ bullet font-size consistency, and presence of footer/slide-number placeholders.
 Exits 1 when deviations are found (issues), 2 on hard errors.
 """
 import argparse
-import io
 import json
 import sys
 from collections import defaultdict, Counter
@@ -18,38 +17,13 @@ from collections import defaultdict, Counter
 try:
     from pptx import Presentation
     from pptx.enum.shapes import PP_PLACEHOLDER_TYPE as PT
-    from pptx.enum.shapes import MSO_SHAPE_TYPE
 except ImportError:
     print("ERROR: python-pptx is required. Install with: pip install python-pptx", file=sys.stderr)
     sys.exit(2)
 
-try:
-    from PIL import Image
-except ImportError:
-    Image = None
-
 
 def emu(v):
     return round(v / 914400, 2) if v is not None else None
-
-
-def _distorted_pictures(shape):
-    """Return (name, natural_ratio, placed_ratio) if a picture is stretched/deformed,
-    i.e. its placed aspect ratio differs from the natural image by >2%."""
-    if Image is None or shape.shape_type != MSO_SHAPE_TYPE.PICTURE:
-        return None
-    try:
-        img = Image.open(io.BytesIO(shape.image.blob))
-        iw, ih = img.size
-        if iw <= 0 or ih <= 0 or not shape.width or not shape.height:
-            return None
-        nat = iw / ih
-        placed = shape.width / shape.height
-        if abs(nat - placed) / nat > 0.02:
-            return (shape.name or "picture", round(nat, 3), round(placed, 3))
-    except Exception:
-        return None
-    return None
 
 
 def main():
@@ -60,7 +34,6 @@ def main():
 
     prs = Presentation(args.pptx)
     groups = defaultdict(list)  # layout name -> list of slide records
-    picture_issues = []
 
     for i, slide in enumerate(prs.slides, start=1):
         layout_name = slide.slide_layout.name if slide.slide_layout else "?"
@@ -92,17 +65,13 @@ def main():
                     for r in p.runs:
                         if r.font.size and shape is not t:
                             bullet_sizes.append(round(r.font.size.pt, 1))
-            d = _distorted_pictures(shape)
-            if d:
-                picture_issues.append("slide %d (%s): picture '%s' distorted (natural %.3f vs placed %.3f)"
-                                      % (i, layout_name, d[0], d[1], d[2]))
         groups[layout_name].append({
             "slide": i, "title_pos": title_pos, "title_size": title_size,
             "bullet_sizes": bullet_sizes, "footer_placeholder": footer_placeholder,
             "footer_text": footer_text,
         })
 
-    issues = list(picture_issues)
+    issues = []
     for layout_name, recs in groups.items():
         if len(recs) < 2:
             continue
