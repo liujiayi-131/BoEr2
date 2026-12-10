@@ -65,6 +65,15 @@ def main():
     if not any(e.get("entity_type") == "end" for e in entities):
         issues.append("no end entity (termination condition should be explicit)")
 
+    # technical route: inputs/outputs + material flow
+    if spec.get("kind") == "technical_route":
+        has_input = any(e.get("entity_type") == "input" for e in entities)
+        has_output = any(e.get("entity_type") == "output" for e in entities)
+        if not has_input:
+            issues.append("technical_route: no input entity (阶段输入未表达)")
+        if not has_output:
+            issues.append("technical_route: no output entity (阶段输出未表达)")
+
     # relations
     for r in relations:
         rid = r.get("id", "<no-id>")
@@ -78,6 +87,8 @@ def main():
             issues.append("branch relation %s missing condition label (yes/no)" % rid)
         if rt == "loop" and r.get("direction") not in ("backward", "bidirectional"):
             issues.append("loop relation %s should be direction=backward" % rid)
+        if rt == "loop" and not r.get("termination"):
+            issues.append("loop relation %s missing termination condition" % rid)
         if not (r.get("source") or {}).get("ref"):
             issues.append("relation %s has no source ref" % rid)
 

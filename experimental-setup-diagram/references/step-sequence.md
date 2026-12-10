@@ -38,7 +38,7 @@
 
 - **主序列**：sequence 链，编号递增，从左到右。
 - **并行支路**：decision 分出多条 branch（是/否），或 join 汇合；并行支路用编号后缀（2a/2b）区分。
-- **循环回流**：loop 边从下游指回上游，`direction=backward`，虚线红色，标「循环」；须注明循环终止条件（写进 `uncertainty` 或节点标签）。
+- **循环回流**：loop 边从下游指回上游，`direction=backward`，虚线红色，标「循环」；必须填 `termination` 终止条件（如「达标」），渲染为「循环 直到 达标」。
 - **终止条件**：必须有 end 实体，且到 end 的边用 `terminate`。
 
 ## 判定规则

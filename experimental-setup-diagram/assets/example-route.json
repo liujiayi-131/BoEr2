@@ -5,58 +5,418 @@
   "kind": "technical_route",
   "title": "示意：材料合成—器件制备—性能测试技术路线",
   "phases": [
-    {"id": "P1", "label": "Phase 1 材料合成与表征", "goal": "获得最优前驱体配比与形貌", "methods": "水热合成、XRD、SEM", "milestones": ["M1"]},
-    {"id": "P2", "label": "Phase 2 器件制备", "goal": "组装成品器件", "methods": "旋涂、退火、封装", "milestones": ["M2"]},
-    {"id": "P3", "label": "Phase 3 性能测试与优化", "goal": "达标并给出结论", "methods": "IV 测试、循环寿命", "milestones": []}
+    {
+      "id": "P1",
+      "label": "Phase 1 材料合成与表征",
+      "goal": "获得最优前驱体配比与形貌",
+      "methods": "水热合成、XRD、SEM",
+      "milestones": [
+        "M1"
+      ],
+      "color": "#E8F0FA"
+    },
+    {
+      "id": "P2",
+      "label": "Phase 2 器件制备",
+      "goal": "组装成品器件",
+      "methods": "旋涂、退火、封装",
+      "milestones": [
+        "M2"
+      ],
+      "color": "#EDF7EC"
+    },
+    {
+      "id": "P3",
+      "label": "Phase 3 性能测试与优化",
+      "goal": "达标并给出结论",
+      "methods": "IV 测试、循环寿命",
+      "milestones": [],
+      "color": "#FDF3E7"
+    }
   ],
   "entities": [
-    {"id": "START", "label": "开始", "entity_type": "start", "phase": "P1", "shape": "circle",
-     "source": {"ref": "demo", "verbatim": "路线起点"}},
-    {"id": "S1", "label": "前驱体配制", "entity_type": "step", "step_number": "1", "phase": "P1",
-     "source": {"ref": "demo §2.1", "verbatim": "配制前驱体溶液"}},
-    {"id": "S2", "label": "水热合成", "entity_type": "step", "step_number": "2", "phase": "P1",
-     "source": {"ref": "demo §2.2", "verbatim": "180℃ 水热 12h"}},
-    {"id": "S3", "label": "结构与形貌表征", "entity_type": "step", "step_number": "3", "phase": "P1",
-     "source": {"ref": "demo §2.3", "verbatim": "XRD/SEM 表征"}},
-    {"id": "M1", "label": "里程碑1：确定最优参数", "entity_type": "milestone", "phase": "P1", "shape": "hexagon",
-     "source": {"ref": "demo", "verbatim": "达到目标形貌即进入下一阶段"}},
-    {"id": "S4", "label": "器件组装", "entity_type": "step", "step_number": "4", "phase": "P2",
-     "source": {"ref": "demo §2.4", "verbatim": "旋涂成膜并组装"}},
-    {"id": "S5", "label": "退火处理", "entity_type": "step", "step_number": "5", "phase": "P2",
-     "source": {"ref": "demo §2.5", "verbatim": "退火 300℃ 2h"}},
-    {"id": "M2", "label": "里程碑2：成品器件", "entity_type": "milestone", "phase": "P2", "shape": "hexagon",
-     "source": {"ref": "demo", "verbatim": "器件封装完成"}},
-    {"id": "D1", "label": "性能达标？", "entity_type": "decision", "phase": "P3", "shape": "diamond",
-     "source": {"ref": "demo §3", "verbatim": "判断效率是否达标"}},
-    {"id": "S6", "label": "数据采集与分析", "entity_type": "step", "step_number": "6", "phase": "P3",
-     "source": {"ref": "demo §3.1", "verbatim": "IV 与寿命采集"}},
-    {"id": "S7", "label": "参数优化", "entity_type": "step", "step_number": "7", "phase": "P3",
-     "source": {"ref": "demo §3.2", "verbatim": "调整配比与退火温度"}},
-    {"id": "END", "label": "结束", "entity_type": "end", "phase": "P3", "shape": "circle",
-     "source": {"ref": "demo", "verbatim": "路线终点"}}
+    {
+      "id": "START",
+      "label": "开始",
+      "entity_type": "start",
+      "phase": "P1",
+      "shape": "circle",
+      "source": {
+        "ref": "demo",
+        "verbatim": "路线起点"
+      }
+    },
+    {
+      "id": "S1",
+      "label": "前驱体配制",
+      "entity_type": "step",
+      "step_number": "1",
+      "phase": "P1",
+      "source": {
+        "ref": "demo §2.1",
+        "verbatim": "配制前驱体溶液"
+      }
+    },
+    {
+      "id": "S2",
+      "label": "水热合成",
+      "entity_type": "step",
+      "step_number": "2",
+      "phase": "P1",
+      "source": {
+        "ref": "demo §2.2",
+        "verbatim": "180℃ 水热 12h"
+      }
+    },
+    {
+      "id": "S3",
+      "label": "结构与形貌表征",
+      "entity_type": "step",
+      "step_number": "3",
+      "phase": "P1",
+      "source": {
+        "ref": "demo §2.3",
+        "verbatim": "XRD/SEM 表征"
+      }
+    },
+    {
+      "id": "M1",
+      "label": "里程碑1：确定最优参数",
+      "entity_type": "milestone",
+      "phase": "P1",
+      "shape": "hexagon",
+      "source": {
+        "ref": "demo",
+        "verbatim": "达到目标形貌即进入下一阶段"
+      }
+    },
+    {
+      "id": "S4",
+      "label": "器件组装",
+      "entity_type": "step",
+      "step_number": "4",
+      "phase": "P2",
+      "source": {
+        "ref": "demo §2.4",
+        "verbatim": "旋涂成膜并组装"
+      }
+    },
+    {
+      "id": "S5",
+      "label": "退火处理",
+      "entity_type": "step",
+      "step_number": "5",
+      "phase": "P2",
+      "source": {
+        "ref": "demo §2.5",
+        "verbatim": "退火 300℃ 2h"
+      }
+    },
+    {
+      "id": "M2",
+      "label": "里程碑2：成品器件",
+      "entity_type": "milestone",
+      "phase": "P2",
+      "shape": "hexagon",
+      "source": {
+        "ref": "demo",
+        "verbatim": "器件封装完成"
+      }
+    },
+    {
+      "id": "D1",
+      "label": "性能达标？",
+      "entity_type": "decision",
+      "phase": "P3",
+      "shape": "diamond",
+      "source": {
+        "ref": "demo §3",
+        "verbatim": "判断效率是否达标"
+      }
+    },
+    {
+      "id": "S6",
+      "label": "数据采集与分析",
+      "entity_type": "step",
+      "step_number": "6",
+      "phase": "P3",
+      "source": {
+        "ref": "demo §3.1",
+        "verbatim": "IV 与寿命采集"
+      }
+    },
+    {
+      "id": "S7",
+      "label": "参数优化",
+      "entity_type": "step",
+      "step_number": "7",
+      "phase": "P3",
+      "source": {
+        "ref": "demo §3.2",
+        "verbatim": "调整配比与退火温度"
+      }
+    },
+    {
+      "id": "END",
+      "label": "结束",
+      "entity_type": "end",
+      "phase": "P3",
+      "shape": "circle",
+      "source": {
+        "ref": "demo",
+        "verbatim": "路线终点"
+      }
+    },
+    {
+      "id": "IN1",
+      "label": "前驱体溶液",
+      "entity_type": "input",
+      "phase": "P1",
+      "shape": "parallelogram",
+      "source": {
+        "ref": "demo",
+        "verbatim": "原料：前驱体溶液"
+      }
+    },
+    {
+      "id": "OUT1",
+      "label": "成品器件",
+      "entity_type": "output",
+      "phase": "P2",
+      "shape": "parallelogram",
+      "source": {
+        "ref": "demo",
+        "verbatim": "产物：成品器件"
+      }
+    },
+    {
+      "id": "OUT2",
+      "label": "测试报告",
+      "entity_type": "output",
+      "phase": "P3",
+      "shape": "parallelogram",
+      "source": {
+        "ref": "demo",
+        "verbatim": "交付：测试报告"
+      }
+    }
   ],
   "relations": [
-    {"id": "R1", "from": "START", "to": "S1", "type": "sequence", "direction": "forward", "source": {"ref": "demo", "verbatim": "开始→步骤1"}},
-    {"id": "R2", "from": "S1", "to": "S2", "type": "sequence", "direction": "forward", "source": {"ref": "demo", "verbatim": "步骤1→2"}},
-    {"id": "R3", "from": "S2", "to": "S3", "type": "sequence", "direction": "forward", "source": {"ref": "demo", "verbatim": "步骤2→3"}},
-    {"id": "R4", "from": "S3", "to": "M1", "type": "sequence", "direction": "forward", "source": {"ref": "demo", "verbatim": "达到里程碑1"}},
-    {"id": "R5", "from": "M1", "to": "S4", "type": "dependency", "direction": "forward", "source": {"ref": "demo", "verbatim": "阶段1→阶段2"}},
-    {"id": "R6", "from": "S4", "to": "S5", "type": "sequence", "direction": "forward", "source": {"ref": "demo", "verbatim": "步骤4→5"}},
-    {"id": "R7", "from": "S5", "to": "M2", "type": "sequence", "direction": "forward", "source": {"ref": "demo", "verbatim": "达到里程碑2"}},
-    {"id": "R8", "from": "M2", "to": "D1", "type": "dependency", "direction": "forward", "source": {"ref": "demo", "verbatim": "阶段2→阶段3"}},
-    {"id": "R9", "from": "D1", "to": "S6", "type": "branch", "direction": "forward", "label": "是", "source": {"ref": "demo", "verbatim": "达标→分析"}},
-    {"id": "R10", "from": "D1", "to": "S7", "type": "branch", "direction": "forward", "label": "否", "source": {"ref": "demo", "verbatim": "未达标→优化"}},
-    {"id": "R11", "from": "S7", "to": "S4", "type": "loop", "direction": "backward", "label": "循环", "source": {"ref": "demo", "verbatim": "优化后返回器件组装"}},
-    {"id": "R12", "from": "S6", "to": "END", "type": "terminate", "direction": "forward", "source": {"ref": "demo", "verbatim": "完成→结束"}}
+    {
+      "id": "R1",
+      "from": "START",
+      "to": "S1",
+      "type": "sequence",
+      "direction": "forward",
+      "source": {
+        "ref": "demo",
+        "verbatim": "开始→步骤1"
+      }
+    },
+    {
+      "id": "R2",
+      "from": "S1",
+      "to": "S2",
+      "type": "sequence",
+      "direction": "forward",
+      "source": {
+        "ref": "demo",
+        "verbatim": "步骤1→2"
+      }
+    },
+    {
+      "id": "R3",
+      "from": "S2",
+      "to": "S3",
+      "type": "sequence",
+      "direction": "forward",
+      "source": {
+        "ref": "demo",
+        "verbatim": "步骤2→3"
+      }
+    },
+    {
+      "id": "R4",
+      "from": "S3",
+      "to": "M1",
+      "type": "sequence",
+      "direction": "forward",
+      "source": {
+        "ref": "demo",
+        "verbatim": "达到里程碑1"
+      }
+    },
+    {
+      "id": "R5",
+      "from": "M1",
+      "to": "S4",
+      "type": "dependency",
+      "direction": "forward",
+      "source": {
+        "ref": "demo",
+        "verbatim": "阶段1→阶段2"
+      }
+    },
+    {
+      "id": "R6",
+      "from": "S4",
+      "to": "S5",
+      "type": "sequence",
+      "direction": "forward",
+      "source": {
+        "ref": "demo",
+        "verbatim": "步骤4→5"
+      }
+    },
+    {
+      "id": "R7",
+      "from": "S5",
+      "to": "M2",
+      "type": "sequence",
+      "direction": "forward",
+      "source": {
+        "ref": "demo",
+        "verbatim": "达到里程碑2"
+      }
+    },
+    {
+      "id": "R8",
+      "from": "M2",
+      "to": "D1",
+      "type": "dependency",
+      "direction": "forward",
+      "source": {
+        "ref": "demo",
+        "verbatim": "阶段2→阶段3"
+      }
+    },
+    {
+      "id": "R9",
+      "from": "D1",
+      "to": "S6",
+      "type": "branch",
+      "direction": "forward",
+      "label": "是",
+      "source": {
+        "ref": "demo",
+        "verbatim": "达标→分析"
+      }
+    },
+    {
+      "id": "R10",
+      "from": "D1",
+      "to": "S7",
+      "type": "branch",
+      "direction": "forward",
+      "label": "否",
+      "source": {
+        "ref": "demo",
+        "verbatim": "未达标→优化"
+      }
+    },
+    {
+      "id": "R11",
+      "from": "S7",
+      "to": "S4",
+      "type": "loop",
+      "direction": "backward",
+      "label": "循环",
+      "source": {
+        "ref": "demo",
+        "verbatim": "优化后返回器件组装"
+      },
+      "termination": "达标"
+    },
+    {
+      "id": "R12",
+      "from": "S6",
+      "to": "END",
+      "type": "terminate",
+      "direction": "forward",
+      "source": {
+        "ref": "demo",
+        "verbatim": "完成→结束"
+      }
+    },
+    {
+      "id": "R13",
+      "from": "IN1",
+      "to": "S1",
+      "type": "material_flow",
+      "direction": "forward",
+      "label": "进料",
+      "source": {
+        "ref": "demo",
+        "verbatim": "前驱体溶液进入步骤1"
+      }
+    },
+    {
+      "id": "R14",
+      "from": "S5",
+      "to": "OUT1",
+      "type": "material_flow",
+      "direction": "forward",
+      "label": "成品",
+      "source": {
+        "ref": "demo",
+        "verbatim": "退火后得成品器件"
+      }
+    },
+    {
+      "id": "R15",
+      "from": "S6",
+      "to": "OUT2",
+      "type": "material_flow",
+      "direction": "forward",
+      "label": "交付",
+      "source": {
+        "ref": "demo",
+        "verbatim": "分析结果成报告"
+      }
+    }
   ],
   "legend": {
     "items": [
-      {"category": "step", "label": "步骤", "color": "#4F81BD"},
-      {"category": "milestone", "label": "里程碑", "color": "#E8A33D"},
-      {"category": "decision", "label": "判定", "color": "#C0504D"},
-      {"category": "endpoint", "label": "起止", "color": "#93C47D"}
+      {
+        "category": "step",
+        "label": "步骤",
+        "color": "#4F81BD"
+      },
+      {
+        "category": "milestone",
+        "label": "里程碑",
+        "color": "#E8A33D"
+      },
+      {
+        "category": "decision",
+        "label": "判定",
+        "color": "#C0504D"
+      },
+      {
+        "category": "endpoint",
+        "label": "起止",
+        "color": "#93C47D"
+      },
+      {
+        "category": "input",
+        "label": "输入",
+        "color": "#9FC5E8"
+      },
+      {
+        "category": "output",
+        "label": "输出",
+        "color": "#F6B26B"
+      }
     ]
   },
-  "canvas": {"width_mm": 174, "height_mm": 120},
-  "export": {"width_mm": 174, "dpi": 600, "color_space": "rgb", "transparent": false}
+  "canvas": {
+    "width_mm": 174,
+    "height_mm": 120
+  },
+  "export": {
+    "width_mm": 174,
+    "dpi": 600,
+    "color_space": "rgb",
+    "transparent": false
+  }
 }

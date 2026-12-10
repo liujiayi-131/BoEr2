@@ -48,11 +48,12 @@ def _contract_map(case, spec, outdir):
         "png": files["png"], "figure_png": files["png"], "preview": files["png"],
         "eps": files["eps"], "tiff": files["tiff"],
         "entities": spec.get("entities", []), "entity_list": spec.get("entities", []),
+        "steps": spec.get("entities", []), "step_list": spec.get("entities", []),
         "relations": spec.get("relations", []), "relation_list": spec.get("relations", []),
         "interactions": spec.get("relations", []), "edges": spec.get("relations", []),
         "legend": spec.get("legend", {}), "legend_mapping": spec.get("legend", {}),
         "naming": spec.get("naming", {}),
-        "phases": spec.get("phases", []),
+        "phases": spec.get("phases", []), "phase_list": spec.get("phases", []),
         "compartments": spec.get("compartments", []),
         "title": spec.get("title", ""),
     }
