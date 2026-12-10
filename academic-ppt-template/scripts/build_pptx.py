@@ -235,6 +235,7 @@ def place_figure(slide, src, fig, prs):
 def build_slide(prs, layout, s, figures_report):
     slide = prs.slides.add_slide(layout)
     layout_name = layout.name
+    fallbacks = []
     title_ph = slide.shapes.title if hasattr(slide.shapes, "title") else None
     title = s.get("title", "")
     if title_ph is not None:
@@ -242,6 +243,8 @@ def build_slide(prs, layout, s, figures_report):
     elif title:
         box = slide.shapes.add_textbox(Inches(0.5), Inches(0.4), Inches(9), Inches(0.9))
         set_text(box, title)
+        fallbacks.append({"slide_id": s.get("id"), "reason": "no title placeholder",
+                          "used": "textbox(0.5in,0.4in,9x0.9in)"})
     _warn_overflow(title, "title", 80)
 
     subtitle_ph = find_ph_by_type(slide, {PT.SUBTITLE})
@@ -265,6 +268,11 @@ def build_slide(prs, layout, s, figures_report):
         for b in bullets:
             text = b.get("text", "") if isinstance(b, dict) else str(b)
             _warn_overflow(text, "bullet", 100)
+    elif bullets:
+        box = slide.shapes.add_textbox(Inches(0.6), Inches(1.6), Inches(11.5), Inches(5.0))
+        add_bullets(box.text_frame, bullets)
+        fallbacks.append({"slide_id": s.get("id"), "reason": "no body placeholder",
+                          "used": "textbox(0.6in,1.6in,11.5x5.0in)"})
 
     for fig in s.get("figures", []):
         src = fig.get("source")
@@ -313,7 +321,8 @@ def build_slide(prs, layout, s, figures_report):
             slide.notes_slide.notes_text_frame.text = "\n".join(lines)
 
     return {"slide_id": s.get("id"), "layout": layout_name,
-            "role": s.get("role"), "title": title}
+            "role": s.get("role"), "title": title,
+            "placeholder_fallbacks": fallbacks}
 
 
 def main():
@@ -336,13 +345,15 @@ def main():
         prs = Presentation()
         template_path = None
 
-    layout_map, figures_report = [], []
+    layout_map, figures_report, placeholder_fallbacks = [], [], []
     for s in outline.get("slides", []):
         layout = pick_layout(prs, s.get("layout", "content"))
         if layout is None:
             print("ERROR: no slide layout available in template", file=sys.stderr)
             sys.exit(1)
-        layout_map.append(build_slide(prs, layout, s, figures_report))
+        lm = build_slide(prs, layout, s, figures_report)
+        layout_map.append(lm)
+        placeholder_fallbacks.extend(lm.get("placeholder_fallbacks", []))
 
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     prs.save(args.out)
@@ -353,6 +364,7 @@ def main():
         "slide_count": len(outline.get("slides", [])),
         "layout_map": layout_map,
         "figures": figures_report,
+        "placeholder_fallbacks": placeholder_fallbacks,
     }
     if template_path:
         fonts, colors = theme_fonts_colors(template_path)

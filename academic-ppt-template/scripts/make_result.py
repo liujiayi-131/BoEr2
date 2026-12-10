@@ -118,15 +118,38 @@ def main():
     if not pdf_ok:
         uncertainty.append("rendered PDF missing (LibreOffice may be unavailable)")
 
+    # status_note + speaker-notes completeness summary + page evidence (top-level or per-slide)
+    slides = outline.get("slides", [])
+    notes_missing = [s.get("id") for s in slides
+                     if not all(k in (s.get("speaker_notes") or {})
+                                for k in ("transition", "emphasis", "supplement", "risk"))]
+    speaker_notes_summary = ("每页备注四段齐全" if not notes_missing
+                             else "缺备注四段的页: %s" % notes_missing)
+    page_evidence = outline.get("page_evidence", [])
+    if not page_evidence and slides:
+        page_evidence = [{"slide_id": s.get("id"), "title": s.get("title"),
+                          "claim": s.get("claim"), "evidence": s.get("evidence", [])}
+                         for s in slides]
+    status_note = ("可编辑源文件、渲染预览与证据映射均完整" if status == "success"
+                   else "部分产物缺失或一致性存在偏离，详见 uncertainty")
+
     change_log = [{"step": "build+export",
                    "note": "built editable PPTX from template + outline, rendered PDF/PNG, checked batch consistency"}]
 
     result = {
         "case_id": case_id,
         "status": status,
+        "status_note": status_note,
         "sources": sources,
         "uncertainty": uncertainty,
         "change_log": change_log,
+        "version": {
+            "current": outline.get("version", {}).get("current", "v1"),
+            "versions_file": _relpath(os.path.join(args.outdir, "versions.json"), args.outdir),
+            "diffs": outline.get("version", {}).get("diffs", []),
+            "rolled_back_from": outline.get("version", {}).get("rolled_back_from"),
+        },
+        "speaker_notes_summary": speaker_notes_summary,
         "presentation": {
             "editable_file": _relpath(slides_pptx, args.outdir),
             "rendered_pdf": _relpath(slides_pdf, args.outdir),
@@ -147,7 +170,7 @@ def main():
         "consistency_check": consistency,
         "render_qa": render_qa if isinstance(render_qa, dict) else {},
         "narrative": outline.get("narrative", {}),
-        "page_evidence": outline.get("page_evidence", []),
+        "page_evidence": page_evidence,
         "goal": outline.get("goal", {}),
         "audience": outline.get("audience", {}),
         "qa": outline.get("qa", []),
@@ -161,6 +184,8 @@ def main():
     mapping_map["template_application"] = result["template_application"]
     mapping_map["consistency_check"] = result["consistency_check"]
     mapping_map["render_qa"] = result["render_qa"]
+    mapping_map["page_evidence"] = page_evidence
+    mapping_map["evidence_mapping"] = page_evidence
     if isinstance(contract, dict) and contract:
         result["output_contract"] = {}
         for k in contract:

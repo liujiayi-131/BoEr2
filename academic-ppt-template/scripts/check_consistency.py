@@ -123,9 +123,16 @@ def main():
             if not r["footer_placeholder"]:
                 issues.append("slide %d (%s): no footer/slide-number placeholder" % (r["slide"], layout_name))
 
+    # overall mode values (for verifiable per-page deviation records)
+    all_tp = [r["title_pos"] for recs in groups.values() for r in recs if r["title_pos"]]
+    all_ts = [r["title_size"] for recs in groups.values() for r in recs if r["title_size"]]
+    all_bs = [s for recs in groups.values() for r in recs for s in r["bullet_sizes"]]
     report = {
         "slide_count": len(prs.slides._sldIdLst),
         "layout_groups": sorted(groups.keys()),
+        "title_position_mode": (Counter(all_tp).most_common(1)[0][0] if all_tp else None),
+        "title_size_mode_pt": (Counter(all_ts).most_common(1)[0][0] if all_ts else None),
+        "bullet_size_mode_pt": (Counter(all_bs).most_common(1)[0][0] if all_bs else None),
         "issues": issues,
     }
     if args.json:
