@@ -52,7 +52,7 @@ description: 从科研材料（文字描述、数据表或草图）生成与编�
 
 ### 步骤 6：复核与 result.json
 
-回读 SVG 文本逐条对照实体—关系清单与材料（箭头方向、端符、图例、数值单位）；结果回填 `output_contract` 全字段 + `case_id` + 标准字段（figure/entity_relations/legend_data_mapping/export_checks/sources/uncertainty/change_log，见 `assets/result-template.json`）。写入前 `ls` 确认产物真实存在；`status` 与产物一致。
+回读 SVG 文本逐条对照实体—关系清单与材料（箭头方向、端符、图例、数值单位）；用 `scripts/make_result.py --case /input/case.json --spec /app/work/spec.json --outdir /app/output --result /app/output/result.json` 自动回填 `output_contract` 全字段 + `case_id` + 标准字段（figure/entity_relations/legend_data_mapping/export_checks/sources/uncertainty/change_log，见 `assets/result-template.json`），再人工补齐脚本未覆盖的语义字段。写入前 `ls` 确认产物真实存在；`status` 与产物一致。
 
 ---
 
@@ -80,7 +80,8 @@ description: 从科研材料（文字描述、数据表或草图）生成与编�
 |-|-|
 | `scripts/render_schematic.py` | 实体—关系清单 → 分层可编辑 SVG（拓扑布局+关系端符+图例） |
 | `scripts/export_figure.py` | SVG → PDF/PNG/TIFF/EPS + 期刊参数检查 |
-| `scripts/validate_diagram.py` | 结构+可回溯+图例数据一致性校验 |
+| `scripts/validate_diagram.py` | 结构+可回溯+图例数据一致性+关系类型/方向/包含环校验 |
+| `scripts/make_result.py` | 从 case+spec+报告组装 result.json（回填 output_contract） |
 | `scripts/run_pipeline.py` | 一键 validate→render→export→汇总 report |
 | `assets/entity-relation-schema.json` | 实体—关系清单结构定义 |
 | `assets/result-template.json` | result.json 标准结构 |
@@ -103,7 +104,9 @@ python3 scripts/validate_diagram.py --spec /app/work/spec.json
 # 4-5) 一键：校验 → 生成可编辑 SVG → 导出 PDF/PNG/TIFF/EPS → 汇总报告
 python3 scripts/run_pipeline.py --spec /app/work/spec.json --outdir /app/output --width-mm 174 --dpi 600
 
-# 6) 写 result.json（回填 output_contract + case_id + entity_relations/legend_data_mapping/export_checks + status/sources/uncertainty/change_log）
+# 6) 组装 result.json（自动回填 output_contract + case_id + entity_relations/legend_data_mapping/export_checks + status/sources/uncertainty/change_log）
+python3 scripts/make_result.py --case /input/case.json --spec /app/work/spec.json \
+  --outdir /app/output --result /app/output/result.json
 ```
 
 示意输出（标注为示例）：`figure.svg`（分层可编辑源）+ `figure.pdf/png/tiff/eps` + `pipeline_report.json` + `result.json`。
@@ -112,7 +115,7 @@ python3 scripts/run_pipeline.py --spec /app/work/spec.json --outdir /app/output 
 
 - [ ] 每个实体/关系有 source.ref + verbatim，label/数值/单位与材料一致，方向不反。
 - [ ] 图例 category 与数据分类一一对应，颜色唯一，实体 category 全有图例项。
-- [ ] validate_diagram 无硬错误；issues 已处理或说明。
+- [ ] validate_diagram 无硬错误；关系类型/方向合法、无自环、包含关系无环；issues 已处理或说明。
 - [ ] SVG 分层（edges/nodes/labels/legend）、文字可编辑、font-family 可替换；箭头/端符与关系类型一致。
 - [ ] 无节点重叠、文字溢出、引导线穿节点；缩到目标尺寸仍可读。
 - [ ] PDF 字体已嵌入；PNG/TIFF 像素宽 ≥ mm/25.4×DPI；色彩空间符合要求。

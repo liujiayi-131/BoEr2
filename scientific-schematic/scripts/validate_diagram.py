@@ -15,6 +15,15 @@ import argparse
 import json
 import sys
 
+REL_TYPES = {"activation", "activates", "inhibition", "inhibits", "represses", "suppresses",
+             "binding", "binds", "interacts", "contains", "part_of", "conversion", "converts",
+             "transport", "regulates", "generic"}
+DIRECTIONS = {"forward", "backward", "bidirectional", "unknown"}
+
+
+def _norm_rel(t):
+    return (t or "").strip().lower().replace("-", "").replace(" ", "_")
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -55,14 +64,45 @@ def main():
             issues.append("entity '%s' missing source.ref (untraceable)" % eid)
 
     for r in relations:
-        if not r.get("id"):
+        rid = r.get("id")
+        if not rid:
             hard.append("relation missing id")
         if r.get("from") not in eids:
-            hard.append("relation '%s' from '%s' not in entities" % (r.get("id"), r.get("from")))
+            hard.append("relation '%s' from '%s' not in entities" % (rid, r.get("from")))
         if r.get("to") not in eids:
-            hard.append("relation '%s' to '%s' not in entities" % (r.get("id"), r.get("to")))
+            hard.append("relation '%s' to '%s' not in entities" % (rid, r.get("to")))
+        if r.get("from") == r.get("to"):
+            issues.append("relation '%s' is a self-loop (from==to)" % rid)
+        if _norm_rel(r.get("type")) not in REL_TYPES:
+            hard.append("relation '%s' unknown type '%s'" % (rid, r.get("type")))
+        if (r.get("direction") or "").lower() not in DIRECTIONS:
+            issues.append("relation '%s' unknown direction '%s'" % (rid, r.get("direction")))
         if not (r.get("source") or {}).get("ref"):
-            issues.append("relation '%s' missing source.ref (untraceable)" % r.get("id"))
+            issues.append("relation '%s' missing source.ref (untraceable)" % rid)
+
+    # containment must be acyclic (contains/part_of)
+    contains = [(r.get("from"), r.get("to")) for r in relations
+                if _norm_rel(r.get("type")) in ("contains", "part_of")]
+    if contains:
+        def _has_cycle(edges):
+            adj = {}
+            for a, b in edges:
+                adj.setdefault(a, []).append(b)
+            visiting, visited = set(), set()
+            def dfs(n):
+                if n in visiting:
+                    return True
+                if n in visited:
+                    return False
+                visiting.add(n)
+                for m in adj.get(n, []):
+                    if dfs(m):
+                        return True
+                visiting.discard(n); visited.add(n)
+                return False
+            return any(dfs(n) for n in list(adj))
+        if _has_cycle(contains):
+            issues.append("contains/part_of relations form a cycle (containment must be acyclic)")
 
     # legend-data consistency
     legend_cats = [it.get("category") for it in legend_items]
