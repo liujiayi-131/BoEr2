@@ -90,32 +90,45 @@ def render_single(ax, spec, mapping):
 
     if ct == "bar":
         import numpy as np
-        n = len(x_values or [])
-        if n == 0 or not series:
-            raise ValueError("bar chart needs x.values and series")
+        if not series:
+            raise ValueError("bar chart needs series")
+        n = len(x_values) if x_values else (len(series[0].get("y") or []) if series else 0)
+        if n == 0:
+            raise ValueError("bar chart needs x.values or series y")
         xs = np.arange(n)
         width = 0.8 / len(series)
+        unit = spec.get("y_axis", {}).get("unit", "")
+
+        def _vlabel(v):
+            return ("%g %s" % (v, unit)).strip() if unit else "%g" % v
+
         bar_tops = {}
         for i, s in enumerate(series):
             y = s.get("y")
             if y is None or len(y) != n:
                 raise ValueError("series '%s' y length must match x" % s.get("id"))
             pos = xs + i * width - (len(series) - 1) * width / 2
-            ax.bar(pos, y, width, yerr=s.get("yerr"), label=s.get("label"),
-                   color=s.get("color"), capsize=3,
-                   error_kw={"elinewidth": 1, "ecolor": "#333"})
+            bars = ax.bar(pos, y, width, yerr=s.get("yerr"), label=s.get("label"),
+                          color=s.get("color"), capsize=3,
+                          error_kw={"elinewidth": 1, "ecolor": "#333"})
+            if spec.get("value_labels", True):
+                ax.bar_label(bars, fmt=_vlabel, padding=2, fontsize=7.5, color="#333")
             for j, (px, yy) in enumerate(zip(pos, y)):
                 bar_tops[(i, j)] = (px, yy)
             _series_meta(s, x_values, mapping)
-        ax.set_xticks(xs)
-        ax.set_xticklabels([str(v) for v in x_values])
+        if x_values:
+            ax.set_xticks(xs)
+            ax.set_xticklabels([str(v) for v in x_values])
         _draw_significance(ax, spec, series, xs, bar_tops=bar_tops)
     elif ct == "line":
         import numpy as np
+        n_pts = len(series[0].get("y") or []) if series else 0
         if isinstance(x_values, (list, tuple)) and x_values and all(isinstance(v, (int, float)) for v in x_values):
             xs = np.asarray(x_values, dtype=float)
+        elif x_values:
+            xs = np.arange(len(x_values))
         else:
-            xs = np.arange(len(x_values or [0]))
+            xs = np.arange(n_pts)
         for s in series:
             y = s.get("y")
             if y is None:
@@ -142,13 +155,18 @@ def render_single(ax, spec, mapping):
         xs = series[0].get("x", range(len(series[0].get("y", [])))) if series else []
         _draw_significance(ax, spec, series, xs)
     elif ct == "box":
+        from matplotlib.patches import Patch
         data = [s.get("y") for s in series]
         labels = [s.get("label", "") for s in series]
         colors = [s.get("color") for s in series]
         bp = ax.boxplot(data, labels=labels, patch_artist=True, showmeans=False)
-        for patch, c in zip(bp["boxes"], colors):
+        handles = []
+        for patch, c, s in zip(bp["boxes"], colors, series):
             if c:
                 patch.set_facecolor(c)
+                handles.append(Patch(facecolor=c, edgecolor="#333", label=s.get("label", "")))
+        if spec.get("legend", {}).get("show", True) and handles:
+            ax.legend(handles=handles, loc=spec.get("legend", {}).get("position", "best"), frameon=False)
         for s in series:
             _series_meta(s, None, mapping)
     elif ct == "heatmap":
@@ -173,7 +191,7 @@ def render_single(ax, spec, mapping):
                              spec.get("y_axis", {}).get("unit", "")))
     if spec.get("title"):
         ax.set_title(spec["title"])
-    if series and spec.get("legend", {}).get("show", True):
+    if ct != "box" and series and spec.get("legend", {}).get("show", True):
         ax.legend(loc=spec.get("legend", {}).get("position", "best"), frameon=False)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)

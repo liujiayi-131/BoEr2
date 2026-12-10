@@ -64,6 +64,7 @@
     "colorbar": {"type": "boolean"},
     "panels": {"type": "array", "description": "multi_panel 的子面板，每个为单图规格"},
     "legend": {"type": "object", "properties": {"show": {"type": "boolean"}, "position": {"type": "string"}}},
+    "value_labels": {"type": "boolean", "description": "柱状图是否在图元上标注数值+单位（默认 true，便于核对柱高与源数据）"},
     "annotation": {
       "type": "object",
       "properties": {

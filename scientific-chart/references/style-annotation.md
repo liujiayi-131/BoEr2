@@ -21,6 +21,7 @@
 | 图注 | `caption` 存在且与 n/误差线/检验一致 |
 | 命名 | `naming` 声明 organism/gene_convention 等，entities 与源材料一致，不拼错 |
 | 遮挡 | 渲染 PNG 后目视抽查图例/标签/误差线/显著性括号不遮挡数据 |
+| 数值标签 | 柱状图默认在图元上标注「数值 单位」（`value_labels`，默认 true），使柱高与源数据可逐项核对 |
 
 ## 中文与字体
 

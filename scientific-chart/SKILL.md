@@ -52,7 +52,7 @@ description: 从表格、统计结果或实验记录生成与编辑科研数据�
 
 ### 步骤 6：复核与 result.json
 
-逐系列核对：图面数值 == data_mapping.values == 源表 field 在 rows 行的值；轴单位/图例/误差线/显著性标注一致。结果回填 `output_contract` 全字段 + `case_id` + 标准字段（figure/data_mapping/annotation/export_checks/sources/uncertainty/change_log，见 `assets/result-template.json`）。写入前 `ls` 确认产物真实存在；`status` 与产物一致。
+逐系列核对：图面数值 == data_mapping.values == 源表 field 在 rows 行的值；轴单位/图例/误差线/显著性标注一致。用 `scripts/make_result.py --case … --spec … --outdir … --result …` 自动回填 `output_contract` 全字段 + `case_id` + 标准字段（figure/data_mapping/annotation/export_checks/sources/uncertainty/change_log，见 `assets/result-template.json`），再人工补齐脚本未覆盖的语义字段。写入前 `ls` 确认产物真实存在；`status` 与产物一致。
 
 ---
 
@@ -82,6 +82,7 @@ description: 从表格、统计结果或实验记录生成与编辑科研数据�
 | `scripts/render_chart.py` | 图表规格 → 可编辑 SVG + PNG + 源数据映射 |
 | `scripts/export_figure.py` | SVG → PDF/PNG/TIFF/EPS + 期刊参数检查 |
 | `scripts/validate_chart.py` | 结构+源数据关联+图元映射+标注校验 |
+| `scripts/make_result.py` | 从 case+spec+报告组装 result.json（回填 output_contract） |
 | `scripts/run_pipeline.py` | 一键 validate→render→export→汇总 report |
 | `assets/chart-schema.json` | 图表规格结构定义 |
 | `assets/result-template.json` | result.json 标准结构 |
@@ -104,7 +105,9 @@ python3 scripts/validate_chart.py --spec /app/work/spec.json
 # 4-5) 一键：校验 → 生成可编辑 SVG/PNG → 导出 PDF/TIFF/EPS → 汇总报告
 python3 scripts/run_pipeline.py --spec /app/work/spec.json --outdir /app/output --width-mm 174 --dpi 600
 
-# 6) 写 result.json（回填 output_contract + case_id + data_mapping/annotation/export_checks + status/sources/uncertainty/change_log）
+# 6) 组装 result.json（自动回填 output_contract 全字段 + case_id + data_mapping/annotation/export_checks + status/sources/uncertainty/change_log）
+python3 scripts/make_result.py --case /input/case.json --spec /app/work/spec.json --outdir /app/output --result /app/output/result.json
+# 之后人工补齐脚本未覆盖的语义字段（如 output_contract 里未按名字映射的字段）
 ```
 
 示意输出（标注为示例）：`figure.svg`（可编辑源）+ `figure.png/pdf/tiff/eps` + `data_mapping.json` + `pipeline_report.json` + `result.json`。
@@ -112,7 +115,7 @@ python3 scripts/run_pipeline.py --spec /app/work/spec.json --outdir /app/output 
 ## 自查清单（提交前逐项过）
 
 - [ ] 每个系列有 color/marker + data_ref（field/rows/table/unit），图元↔源数据可双向回溯。
-- [ ] 图面数值 == data_mapping.values == 源表对应行值；单位/量级一致。
+- [ ] 图面数值 == data_mapping.values == 源表对应行值；柱状图数值标签（value_labels）与柱高一致；单位/量级一致。
 - [ ] 颜色唯一、图例与系列一一对应；误差线含义（SD/SE/CI）与样本量写明。
 - [ ] 轴标签/单位/刻度齐全；显著性标记（significance[]）括号+符号已渲染，含义在 note 写明。
 - [ ] 图注 caption 与 n/误差线/检验一致；科学实体命名（naming.organism/gene_convention/entities）与源材料一致。
