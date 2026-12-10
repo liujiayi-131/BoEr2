@@ -48,6 +48,9 @@ REL_DASH = {"sequence": None, "branch": None, "join": None, "loop": "6,3",
             "terminate": None, "dependency": "6,3", "material_flow": None}
 REL_COLOR = {"material_flow": "#2E7D32", "loop": "#C0504D", "dependency": "#8A6D3B"}
 REL_DEFAULT_LABEL = {"loop": "loop", "branch": ""}
+# light, print-safe tint per phase (data encoding: color = phase membership); the renderer
+# assigns these deterministically so the agent does not need to hardcode colors in the spec.
+PHASE_PALETTE = ["#E8F0FA", "#EDF7EC", "#FDF3E7", "#F3E8F5", "#E7F5F5", "#F5EFE0"]
 
 
 def _norm(t):
@@ -132,7 +135,7 @@ def layout(entities, relations, phases):
             cy = margin + i * band_h
             lane_boxes.append({"id": p["id"], "label": p.get("label", p["id"]),
                                "goal": p.get("goal", ""), "methods": p.get("methods", ""),
-                               "color": p.get("color", "#F2F5F9"),
+                               "color": p.get("color") or PHASE_PALETTE[i % len(PHASE_PALETTE)],
                                "x": 6.0, "y": cy - 10.0, "w": canvas_w - 12.0, "h": band_h - 6.0})
     else:
         by_layer = {}

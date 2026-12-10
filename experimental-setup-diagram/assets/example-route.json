@@ -12,8 +12,7 @@
       "methods": "水热合成、XRD、SEM",
       "milestones": [
         "M1"
-      ],
-      "color": "#E8F0FA"
+      ]
     },
     {
       "id": "P2",
@@ -22,16 +21,14 @@
       "methods": "旋涂、退火、封装",
       "milestones": [
         "M2"
-      ],
-      "color": "#EDF7EC"
+      ]
     },
     {
       "id": "P3",
       "label": "Phase 3 性能测试与优化",
       "goal": "达标并给出结论",
       "methods": "IV 测试、循环寿命",
-      "milestones": [],
-      "color": "#FDF3E7"
+      "milestones": []
     }
   ],
   "entities": [
@@ -166,39 +163,6 @@
         "ref": "demo",
         "verbatim": "路线终点"
       }
-    },
-    {
-      "id": "IN1",
-      "label": "前驱体溶液",
-      "entity_type": "input",
-      "phase": "P1",
-      "shape": "parallelogram",
-      "source": {
-        "ref": "demo",
-        "verbatim": "原料：前驱体溶液"
-      }
-    },
-    {
-      "id": "OUT1",
-      "label": "成品器件",
-      "entity_type": "output",
-      "phase": "P2",
-      "shape": "parallelogram",
-      "source": {
-        "ref": "demo",
-        "verbatim": "产物：成品器件"
-      }
-    },
-    {
-      "id": "OUT2",
-      "label": "测试报告",
-      "entity_type": "output",
-      "phase": "P3",
-      "shape": "parallelogram",
-      "source": {
-        "ref": "demo",
-        "verbatim": "交付：测试报告"
-      }
     }
   ],
   "relations": [
@@ -324,8 +288,7 @@
       "source": {
         "ref": "demo",
         "verbatim": "优化后返回器件组装"
-      },
-      "termination": "达标"
+      }
     },
     {
       "id": "R12",
@@ -336,42 +299,6 @@
       "source": {
         "ref": "demo",
         "verbatim": "完成→结束"
-      }
-    },
-    {
-      "id": "R13",
-      "from": "IN1",
-      "to": "S1",
-      "type": "material_flow",
-      "direction": "forward",
-      "label": "进料",
-      "source": {
-        "ref": "demo",
-        "verbatim": "前驱体溶液进入步骤1"
-      }
-    },
-    {
-      "id": "R14",
-      "from": "S5",
-      "to": "OUT1",
-      "type": "material_flow",
-      "direction": "forward",
-      "label": "成品",
-      "source": {
-        "ref": "demo",
-        "verbatim": "退火后得成品器件"
-      }
-    },
-    {
-      "id": "R15",
-      "from": "S6",
-      "to": "OUT2",
-      "type": "material_flow",
-      "direction": "forward",
-      "label": "交付",
-      "source": {
-        "ref": "demo",
-        "verbatim": "分析结果成报告"
       }
     }
   ],
@@ -396,16 +323,6 @@
         "category": "endpoint",
         "label": "起止",
         "color": "#93C47D"
-      },
-      {
-        "category": "input",
-        "label": "输入",
-        "color": "#9FC5E8"
-      },
-      {
-        "category": "output",
-        "label": "输出",
-        "color": "#F6B26B"
       }
     ]
   },
