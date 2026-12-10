@@ -17,6 +17,23 @@ SECTION_WORDS = re.compile(
 
 ROLES = {"title", "motivation", "gap", "method", "result", "comparison", "limitation", "conclusion"}
 
+# scientific values worth tracing: number + unit/percent. Bare integers (e.g. n=3) are
+# excluded to avoid noise; single-letter ambiguous units (m/l/g/M) are also dropped so the
+# check stays high-signal. `(?!\w)` works for non-word units like % while still preventing
+# partial matches (e.g. "3 m" inside "3 minutes").
+_UNIT_NUM = re.compile(
+    r"\d+(?:\.\d+)?\s*(?:%|％|℃|°c|K|nm|µm|μm|mm|cm|ml|mg|μg|µg|kg|mM|μM|µM|nM|min|h|s|×)(?!\w)",
+    re.IGNORECASE)
+
+
+def _numbers(text):
+    """Normalized (lowercased, space-stripped) scientific value tokens in text."""
+    out = []
+    for m in _UNIT_NUM.finditer(text or ""):
+        tok = m.group(0).lower().replace(" ", "")
+        out.append(tok)
+    return out
+
 
 def fail(msg):
     print("ERROR: " + msg, file=sys.stderr)
@@ -89,6 +106,21 @@ def main():
             if kind in ("figure", "table", "data") and not (e.get("unit") or e.get("conditions")):
                 warn("slide %s: %s evidence lacks unit/conditions - risk of losing numbers' context"
                      % (sid, kind))
+            if kind in ("figure", "table", "data") and not (e.get("verbatim") or "").strip():
+                warn("slide %s: %s evidence has empty verbatim (quote needed for traceability)"
+                     % (sid, kind))
+
+        # claim numeric values must trace to the evidence record (anti fabrication/rounding)
+        ev_parts = []
+        for e in evidence:
+            for k in ("verbatim", "note", "conditions", "unit"):
+                if e.get(k):
+                    ev_parts.append(str(e[k]))
+        ev_text = " ".join(ev_parts).lower().replace(" ", "")
+        for num in _numbers(s.get("claim", "")):
+            if num not in ev_text:
+                warn("slide %s: claim value '%s' not found in evidence (check fabrication/rounding)"
+                     % (sid, num))
 
         notes = s.get("speaker_notes", {})
         for k in ("transition", "emphasis", "supplement", "risk"):
