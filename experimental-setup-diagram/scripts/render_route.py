@@ -84,6 +84,8 @@ def assign_layers(entities, relations):
     eids = {e["id"] for e in entities}
     succ, indeg = {}, {eid: 0 for eid in eids}
     for r in relations:
+        if _norm(r.get("type")) == "loop":
+            continue  # feedback edges must not determine the forward flow order
         f, t = r.get("from"), r.get("to")
         if f not in eids or t not in eids:
             continue
@@ -180,6 +182,41 @@ def _edge_label(r):
     return lab
 
 
+def _edge_label_pos(r, sx, sy, tx, ty):
+    # branch labels ("是/否") sit below the edge so they stay clear of the nodes
+    # the second branch can pass between; other labels stay just above the line.
+    mx, my = (sx + tx) / 2, (sy + ty) / 2
+    if _norm(r.get("type")) == "branch":
+        return mx, my + 24
+    return mx, my - 6
+
+
+def _branch_blocked(u, v, positions):
+    """A horizontal-ish branch edge is blocked when a third node sits between its
+    endpoints, so a straight line would run through that node."""
+    sx, sy, tx, ty = edge_endpoints(u, v, positions)
+    if abs(tx - sx) < abs(ty - sy):
+        return False
+    x0, x1 = sorted((sx, tx))
+    y0, y1 = sorted((sy, ty))
+    for eid, (x, y, w, h) in positions.items():
+        if eid in (u, v):
+            continue
+        if x + w > x0 + 2 and x < x1 - 2 and y < y1 + 2 and y + h > y0 - 2:
+            return True
+    return False
+
+
+def _branch_polyline(u, v, positions, drop=26):
+    """Route a blocked branch edge below the row: out of the source, down, across,
+    up into the target, so it never crosses the intermediate node."""
+    sx, sy, tx, ty = edge_endpoints(u, v, positions)
+    xu, yu, wu, hu = positions[u]
+    xt, yt, wt, ht = positions[v]
+    y_dip = max(yu + hu, yt + ht) + drop - 6
+    return [(sx, sy), (sx, y_dip), (tx, y_dip), (tx, ty)]
+
+
 def layout_legend(items, canvas_w, top_y):
     placed = []
     x, y = 30.0, top_y
@@ -274,14 +311,28 @@ def build_svg(spec, positions, canvas_w, canvas_h, entities, relations, legend, 
         m_end = "arrow" if rt != "material_flow" else "arrowGreen"
         color = REL_COLOR.get(rt, "#333")
         dash = REL_DASH.get(rt)
-        attrs = 'x1="%g" y1="%g" x2="%g" y2="%g" stroke="%s" stroke-width="1.6"' % (sx, sy, tx, ty, color)
-        if dash:
-            attrs += ' stroke-dasharray="%s"' % dash
-        attrs += ' marker-end="url(#%s)"' % m_end
-        edge_parts.append('<line %s/>' % attrs)
+        dip = rt == "branch" and _branch_blocked(u, v, positions)
+        if dip:
+            pts = _branch_polyline(u, v, positions)
+            d = "M%g,%g L%g,%g L%g,%g L%g,%g" % (pts[0][0], pts[0][1], pts[1][0], pts[1][1],
+                                                  pts[2][0], pts[2][1], pts[3][0], pts[3][1])
+            attrs = 'd="%s" fill="none" stroke="%s" stroke-width="1.6"' % (d, color)
+            if dash:
+                attrs += ' stroke-dasharray="%s"' % dash
+            attrs += ' marker-end="url(#%s)"' % m_end
+            edge_parts.append('<path %s/>' % attrs)
+        else:
+            attrs = 'x1="%g" y1="%g" x2="%g" y2="%g" stroke="%s" stroke-width="1.6"' % (sx, sy, tx, ty, color)
+            if dash:
+                attrs += ' stroke-dasharray="%s"' % dash
+            attrs += ' marker-end="url(#%s)"' % m_end
+            edge_parts.append('<line %s/>' % attrs)
         lab = _edge_label(r)
         if lab:
-            mx, my = (sx + tx) / 2, (sy + ty) / 2 - 6
+            if dip:
+                mx, my = (pts[1][0] + pts[2][0]) / 2, pts[1][1] - 5
+            else:
+                mx, my = _edge_label_pos(r, sx, sy, tx, ty)
             edge_parts.append('<text x="%g" y="%g" text-anchor="middle" font-family="%s" font-size="10" '
                               'fill="%s">%s</text>' % (mx, my, font, color, escape_text(lab)))
     node_parts, label_parts = [], []
@@ -365,21 +416,33 @@ def _patch(shape, cx, cy, w, h, fill):
 def _draw_edge_mp(ax, r, positions):
     u, v = r["from"], r["to"]
     sx, sy, tx, ty = edge_endpoints(u, v, positions)
-    dx, dy = tx - sx, ty - sy
-    L = math.hypot(dx, dy) or 1
-    ux, uy = dx / L, dy / L
-    shrink = 26.0
-    p1 = (sx + ux * shrink, sy + uy * shrink)
-    p2 = (tx - ux * shrink, ty - uy * shrink)
     rt = _norm(r.get("type"))
     color = REL_COLOR.get(rt, "#333")
     ls = (0, (5, 3)) if rt in ("loop", "dependency") else "-"
     style = "<->" if r.get("direction") == "bidirectional" else "-|>"
-    ax.add_patch(FancyArrowPatch(p1, p2, arrowstyle=style, color=color, lw=1.6,
-                                 linestyle=ls, shrinkA=0, shrinkB=0, mutation_scale=14))
+    dip = rt == "branch" and _branch_blocked(u, v, positions)
+    if dip:
+        pts = _branch_polyline(u, v, positions)
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        ax.plot(xs, ys, color=color, lw=1.6, linestyle=ls, solid_capstyle="round")
+        ax.annotate("", xy=pts[3], xytext=pts[2],
+                    arrowprops=dict(arrowstyle="-|>", color=color, lw=1.6, mutation_scale=14))
+    else:
+        dx, dy = tx - sx, ty - sy
+        L = math.hypot(dx, dy) or 1
+        ux, uy = dx / L, dy / L
+        shrink = 26.0
+        p1 = (sx + ux * shrink, sy + uy * shrink)
+        p2 = (tx - ux * shrink, ty - uy * shrink)
+        ax.add_patch(FancyArrowPatch(p1, p2, arrowstyle=style, color=color, lw=1.6,
+                                     linestyle=ls, shrinkA=0, shrinkB=0, mutation_scale=14))
     lab = _edge_label(r)
     if lab:
-        mx, my = (sx + tx) / 2, (sy + ty) / 2 - 8
+        if dip:
+            mx, my = (pts[1][0] + pts[2][0]) / 2, pts[1][1] - 5
+        else:
+            mx, my = _edge_label_pos(r, sx, sy, tx, ty)
         ax.text(mx, my, lab, ha="center", va="center", fontsize=9, color=color)
 
 
