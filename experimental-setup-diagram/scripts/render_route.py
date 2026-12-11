@@ -48,9 +48,6 @@ REL_DASH = {"sequence": None, "branch": None, "join": None, "loop": "6,3",
             "terminate": None, "dependency": "6,3", "material_flow": None}
 REL_COLOR = {"material_flow": "#2E7D32", "loop": "#C0504D", "dependency": "#8A6D3B"}
 REL_DEFAULT_LABEL = {"loop": "loop", "branch": ""}
-# light, print-safe tint per phase (data encoding: color = phase membership); the renderer
-# assigns these deterministically so the agent does not need to hardcode colors in the spec.
-PHASE_PALETTE = ["#E8F0FA", "#EDF7EC", "#FDF3E7", "#F3E8F5", "#E7F5F5", "#F5EFE0"]
 
 
 def _norm(t):
@@ -84,8 +81,6 @@ def assign_layers(entities, relations):
     eids = {e["id"] for e in entities}
     succ, indeg = {}, {eid: 0 for eid in eids}
     for r in relations:
-        if _norm(r.get("type")) == "loop":
-            continue  # feedback edges must not determine the forward flow order
         f, t = r.get("from"), r.get("to")
         if f not in eids or t not in eids:
             continue
@@ -137,7 +132,6 @@ def layout(entities, relations, phases):
             cy = margin + i * band_h
             lane_boxes.append({"id": p["id"], "label": p.get("label", p["id"]),
                                "goal": p.get("goal", ""), "methods": p.get("methods", ""),
-                               "color": p.get("color") or PHASE_PALETTE[i % len(PHASE_PALETTE)],
                                "x": 6.0, "y": cy - 10.0, "w": canvas_w - 12.0, "h": band_h - 6.0})
     else:
         by_layer = {}
@@ -176,45 +170,9 @@ def edge_endpoints(u, v, positions):
 
 
 def _edge_label(r):
-    lab = r.get("label") or REL_DEFAULT_LABEL.get(_norm(r.get("type")), "")
-    if _norm(r.get("type")) == "loop" and r.get("termination"):
-        lab = (lab + " 直到 " + r["termination"]) if lab else ("直到 " + r["termination"])
-    return lab
-
-
-def _edge_label_pos(r, sx, sy, tx, ty):
-    # branch labels ("是/否") sit below the edge so they stay clear of the nodes
-    # the second branch can pass between; other labels stay just above the line.
-    mx, my = (sx + tx) / 2, (sy + ty) / 2
-    if _norm(r.get("type")) == "branch":
-        return mx, my + 24
-    return mx, my - 6
-
-
-def _branch_blocked(u, v, positions):
-    """A horizontal-ish branch edge is blocked when a third node sits between its
-    endpoints, so a straight line would run through that node."""
-    sx, sy, tx, ty = edge_endpoints(u, v, positions)
-    if abs(tx - sx) < abs(ty - sy):
-        return False
-    x0, x1 = sorted((sx, tx))
-    y0, y1 = sorted((sy, ty))
-    for eid, (x, y, w, h) in positions.items():
-        if eid in (u, v):
-            continue
-        if x + w > x0 + 2 and x < x1 - 2 and y < y1 + 2 and y + h > y0 - 2:
-            return True
-    return False
-
-
-def _branch_polyline(u, v, positions, drop=26):
-    """Route a blocked branch edge below the row: out of the source, down, across,
-    up into the target, so it never crosses the intermediate node."""
-    sx, sy, tx, ty = edge_endpoints(u, v, positions)
-    xu, yu, wu, hu = positions[u]
-    xt, yt, wt, ht = positions[v]
-    y_dip = max(yu + hu, yt + ht) + drop - 6
-    return [(sx, sy), (sx, y_dip), (tx, y_dip), (tx, ty)]
+    if r.get("label"):
+        return r["label"]
+    return REL_DEFAULT_LABEL.get(_norm(r.get("type")), "")
 
 
 def layout_legend(items, canvas_w, top_y):
@@ -238,19 +196,6 @@ def edge_legend_data(relations):
               "dependency": "dependency", "terminate": "terminate", "join": "join",
               "material_flow": "material flow"}
     return [(t, labels[t]) for t in order if t in used]
-
-
-def estimate_flow_rows(entries, canvas_w):
-    """Number of rows the flow legend needs at the given (scaled) canvas width."""
-    ex, rows = 76.0, 1
-    for _t, lab in entries:
-        w = 26 + 8 + len(lab) * 5.4 + 16
-        if ex + w > canvas_w - 12 and ex > 76:
-            rows += 1
-            ex = 46.0 + w
-        else:
-            ex += w
-    return rows
 
 
 # ---- SVG ----
@@ -292,9 +237,9 @@ def build_svg(spec, positions, canvas_w, canvas_h, entities, relations, legend, 
         '</defs>\n')
     lane_parts = []
     for lb in lane_boxes:
-        lane_parts.append('<rect x="%g" y="%g" width="%g" height="%g" fill="%s" '
+        lane_parts.append('<rect x="%g" y="%g" width="%g" height="%g" fill="#F2F5F9" '
                           'stroke="#AEB6BF" stroke-width="1" stroke-dasharray="4,3" rx="6"/>'
-                          % (lb["x"], lb["y"], lb["w"], lb["h"], lb.get("color", "#F2F5F9")))
+                          % (lb["x"], lb["y"], lb["w"], lb["h"]))
         lane_parts.append('<text x="%g" y="%g" font-family="%s" font-size="12" font-weight="bold" '
                           'fill="#333">%s</text>' % (lb["x"] + 8, lb["y"] + 16, font, escape_text(lb["label"])))
         if lb.get("goal"):
@@ -311,28 +256,14 @@ def build_svg(spec, positions, canvas_w, canvas_h, entities, relations, legend, 
         m_end = "arrow" if rt != "material_flow" else "arrowGreen"
         color = REL_COLOR.get(rt, "#333")
         dash = REL_DASH.get(rt)
-        dip = rt == "branch" and _branch_blocked(u, v, positions)
-        if dip:
-            pts = _branch_polyline(u, v, positions)
-            d = "M%g,%g L%g,%g L%g,%g L%g,%g" % (pts[0][0], pts[0][1], pts[1][0], pts[1][1],
-                                                  pts[2][0], pts[2][1], pts[3][0], pts[3][1])
-            attrs = 'd="%s" fill="none" stroke="%s" stroke-width="1.6"' % (d, color)
-            if dash:
-                attrs += ' stroke-dasharray="%s"' % dash
-            attrs += ' marker-end="url(#%s)"' % m_end
-            edge_parts.append('<path %s/>' % attrs)
-        else:
-            attrs = 'x1="%g" y1="%g" x2="%g" y2="%g" stroke="%s" stroke-width="1.6"' % (sx, sy, tx, ty, color)
-            if dash:
-                attrs += ' stroke-dasharray="%s"' % dash
-            attrs += ' marker-end="url(#%s)"' % m_end
-            edge_parts.append('<line %s/>' % attrs)
+        attrs = 'x1="%g" y1="%g" x2="%g" y2="%g" stroke="%s" stroke-width="1.6"' % (sx, sy, tx, ty, color)
+        if dash:
+            attrs += ' stroke-dasharray="%s"' % dash
+        attrs += ' marker-end="url(#%s)"' % m_end
+        edge_parts.append('<line %s/>' % attrs)
         lab = _edge_label(r)
         if lab:
-            if dip:
-                mx, my = (pts[1][0] + pts[2][0]) / 2, pts[1][1] - 5
-            else:
-                mx, my = _edge_label_pos(r, sx, sy, tx, ty)
+            mx, my = (sx + tx) / 2, (sy + ty) / 2 - 6
             edge_parts.append('<text x="%g" y="%g" text-anchor="middle" font-family="%s" font-size="10" '
                               'fill="%s">%s</text>' % (mx, my, font, color, escape_text(lab)))
     node_parts, label_parts = [], []
@@ -363,10 +294,6 @@ def build_svg(spec, positions, canvas_w, canvas_h, entities, relations, legend, 
                            'fill="#333">Flow:</text>' % (ex, ey + 4, font))
         ex += 46
         for t, lab in edge_legend["entries"]:
-            w = 26 + 8 + len(lab) * 5.4 + 16
-            if ex + w > canvas_w - 12 and ex > 76:
-                ex = 46.0
-                ey += 18.0
             dash = "6,3" if t in ("loop", "dependency") else None
             color = REL_COLOR.get(t, "#333")
             a = 'stroke-dasharray="6,3"' if dash else ""
@@ -374,7 +301,7 @@ def build_svg(spec, positions, canvas_w, canvas_h, entities, relations, legend, 
                                'marker-end="url(#arrow)"/>' % (ex, ey, ex + 26, ey, color, a))
             edge_parts2.append('<text x="%g" y="%g" font-family="%s" font-size="10" fill="#333">%s</text>'
                                % (ex + 34, ey + 4, font, escape_text(lab)))
-            ex += w
+            ex += 34 + len(lab) * 5.4 + 18
         edge_parts2.append('</g>')
         legend_parts.extend(edge_parts2)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -416,33 +343,21 @@ def _patch(shape, cx, cy, w, h, fill):
 def _draw_edge_mp(ax, r, positions):
     u, v = r["from"], r["to"]
     sx, sy, tx, ty = edge_endpoints(u, v, positions)
+    dx, dy = tx - sx, ty - sy
+    L = math.hypot(dx, dy) or 1
+    ux, uy = dx / L, dy / L
+    shrink = 26.0
+    p1 = (sx + ux * shrink, sy + uy * shrink)
+    p2 = (tx - ux * shrink, ty - uy * shrink)
     rt = _norm(r.get("type"))
     color = REL_COLOR.get(rt, "#333")
     ls = (0, (5, 3)) if rt in ("loop", "dependency") else "-"
     style = "<->" if r.get("direction") == "bidirectional" else "-|>"
-    dip = rt == "branch" and _branch_blocked(u, v, positions)
-    if dip:
-        pts = _branch_polyline(u, v, positions)
-        xs = [p[0] for p in pts]
-        ys = [p[1] for p in pts]
-        ax.plot(xs, ys, color=color, lw=1.6, linestyle=ls, solid_capstyle="round")
-        ax.annotate("", xy=pts[3], xytext=pts[2],
-                    arrowprops=dict(arrowstyle="-|>", color=color, lw=1.6, mutation_scale=14))
-    else:
-        dx, dy = tx - sx, ty - sy
-        L = math.hypot(dx, dy) or 1
-        ux, uy = dx / L, dy / L
-        shrink = 26.0
-        p1 = (sx + ux * shrink, sy + uy * shrink)
-        p2 = (tx - ux * shrink, ty - uy * shrink)
-        ax.add_patch(FancyArrowPatch(p1, p2, arrowstyle=style, color=color, lw=1.6,
-                                     linestyle=ls, shrinkA=0, shrinkB=0, mutation_scale=14))
+    ax.add_patch(FancyArrowPatch(p1, p2, arrowstyle=style, color=color, lw=1.6,
+                                 linestyle=ls, shrinkA=0, shrinkB=0, mutation_scale=14))
     lab = _edge_label(r)
     if lab:
-        if dip:
-            mx, my = (pts[1][0] + pts[2][0]) / 2, pts[1][1] - 5
-        else:
-            mx, my = _edge_label_pos(r, sx, sy, tx, ty)
+        mx, my = (sx + tx) / 2, (sy + ty) / 2 - 8
         ax.text(mx, my, lab, ha="center", va="center", fontsize=9, color=color)
 
 
@@ -454,7 +369,7 @@ def draw_matplotlib(spec, positions, canvas_w, canvas_h, entities, relations, le
     ax.set_ylim(canvas_h, 0)
     ax.axis("off")
     for lb in lane_boxes:
-        ax.add_patch(Rectangle((lb["x"], lb["y"]), lb["w"], lb["h"], facecolor=lb.get("color", "#F2F5F9"),
+        ax.add_patch(Rectangle((lb["x"], lb["y"]), lb["w"], lb["h"], facecolor="#F2F5F9",
                                edgecolor="#AEB6BF", lw=1, linestyle=(0, (4, 3))))
         ax.text(lb["x"] + 8, lb["y"] + 16, lb["label"], ha="left", va="center", fontsize=11,
                 color="#333", fontweight="bold")
@@ -486,16 +401,12 @@ def draw_matplotlib(spec, positions, canvas_w, canvas_h, entities, relations, le
         ax.text(ex, ey + 4, "Flow:", ha="left", va="center", fontsize=9, color="#333", fontweight="bold")
         ex += 46
         for t, lab in edge_legend["entries"]:
-            w = 26 + 8 + len(lab) * 5.0 + 16
-            if ex + w > canvas_w - 12 and ex > 76:
-                ex = 46.0
-                ey += 18.0
             color = REL_COLOR.get(t, "#333")
             ls = (0, (5, 3)) if t in ("loop", "dependency") else "-"
             ax.add_patch(FancyArrowPatch((ex, ey), (ex + 26, ey), arrowstyle="-|>", color=color,
                                          lw=1.6, linestyle=ls, mutation_scale=12))
             ax.text(ex + 34, ey + 4, lab, ha="left", va="center", fontsize=9, color="#333")
-            ex += w
+            ex += 34 + len(lab) * 5.0 + 18
     if out_pdf:
         os.makedirs(os.path.dirname(os.path.abspath(out_pdf)) or ".", exist_ok=True)
         fig.savefig(out_pdf, format="pdf")
@@ -537,25 +448,24 @@ def main():
     legend_items = spec.get("legend", {}).get("items", [])
     edge_entries = edge_legend_data(relations)
 
+    nrows_color = 1
+    if legend_items:
+        est = layout_legend(legend_items, nat_w, 0.0)
+        nrows_color = max(1, int(round(max(y for _, y, _ in est) / 18.0)) + 1)
+    color_legend_h = (22 + 18 * (nrows_color - 1) + 8) if legend_items else 0.0
+    edge_legend_h = 26.0 if edge_entries else 0.0
+    nat_h_total = nat_h + color_legend_h + edge_legend_h
+
     width_mm = (spec.get("canvas") or {}).get("width_mm", 174)
     target_w = width_mm / 25.4 * 96
     scale = target_w / nat_w
     positions = {k: (v[0] * scale, v[1] * scale, v[2] * scale, v[3] * scale) for k, v in positions.items()}
     lane_boxes = [{**lb, "x": lb["x"] * scale, "y": lb["y"] * scale,
                    "w": lb["w"] * scale, "h": lb["h"] * scale} for lb in lane_boxes]
-    canvas_w = nat_w * scale  # == target_w
-
-    # reserve legend height using the SCALED canvas width (legend wraps in scaled space)
-    color_placements = layout_legend(legend_items, canvas_w, 0.0) if legend_items else []
-    nrows_color = max(1, int(round(max(y for _, y, _ in color_placements) / 18.0)) + 1) if color_placements else 0
-    nrows_flow = estimate_flow_rows(edge_entries, canvas_w) if edge_entries else 0
-    color_h = (nrows_color * 18 + 14) if nrows_color else 0
-    flow_h = (nrows_flow * 18 + 14) if nrows_flow else 0
-    canvas_h = nat_h * scale + color_h + flow_h
-
+    canvas_w, canvas_h = nat_w * scale, nat_h_total * scale
     color_top = nat_h * scale + 8.0
     legend_placements = layout_legend(legend_items, canvas_w, color_top) if legend_items else []
-    edge_top = color_top + nrows_color * 18 + 6
+    edge_top = color_top + 18 * nrows_color + 6
     edge_legend = {"entries": edge_entries, "top": edge_top} if edge_entries else None
 
     svg = build_svg(spec, positions, canvas_w, canvas_h, entities, relations, legend, lane_boxes,

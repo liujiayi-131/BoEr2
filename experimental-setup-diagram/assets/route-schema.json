@@ -19,8 +19,7 @@
           "label": {"type": "string", "description": "阶段名"},
           "goal": {"type": "string", "description": "阶段目标"},
           "methods": {"type": "string", "description": "方法手段"},
-          "milestones": {"type": "array", "items": {"type": "string"}, "description": "本阶段里程碑 id"},
-          "color": {"type": "string", "description": "阶段泳道底色（数据编码：颜色=阶段）"}
+          "milestones": {"type": "array", "items": {"type": "string"}, "description": "本阶段里程碑 id"}
         }
       }
     },
@@ -54,7 +53,6 @@
           "type": {"type": "string", "enum": ["sequence", "branch", "join", "loop", "terminate", "dependency", "material_flow"]},
           "direction": {"type": "string", "enum": ["forward", "backward", "bidirectional"]},
           "label": {"type": "string", "description": "分支条件（是/否、yes/no）或流向标注"},
-          "termination": {"type": "string", "description": "循环终止条件（loop 边用，如 达标/直到…）"},
           "source": {"type": "object", "properties": {"ref": {"type": "string"}, "verbatim": {"type": "string"}}}
         }
       }

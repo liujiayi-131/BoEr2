@@ -48,12 +48,11 @@ def _contract_map(case, spec, outdir):
         "png": files["png"], "figure_png": files["png"], "preview": files["png"],
         "eps": files["eps"], "tiff": files["tiff"],
         "entities": spec.get("entities", []), "entity_list": spec.get("entities", []),
-        "steps": spec.get("entities", []), "step_list": spec.get("entities", []),
         "relations": spec.get("relations", []), "relation_list": spec.get("relations", []),
         "interactions": spec.get("relations", []), "edges": spec.get("relations", []),
         "legend": spec.get("legend", {}), "legend_mapping": spec.get("legend", {}),
         "naming": spec.get("naming", {}),
-        "phases": spec.get("phases", []), "phase_list": spec.get("phases", []),
+        "phases": spec.get("phases", []),
         "compartments": spec.get("compartments", []),
         "title": spec.get("title", ""),
     }
@@ -75,15 +74,12 @@ def main():
 
     case_id = case.get("case_id") or spec.get("case_id") or ""
     validate = pipe.get("steps", {}).get("validate", {})
-    svg_ok = os.path.exists(os.path.join(args.outdir, "figure.svg"))
-    core_ok = all(os.path.exists(os.path.join(args.outdir, f))
-                  for f in ("figure.svg", "figure.pdf", "figure.png"))
-    hard = bool((validate or {}).get("hard_errors"))
-    # soft issues (exit 1) are advisory and must NOT downgrade the status; only missing
-    # files or hard errors do. run_pipeline already aborts on hard errors.
-    if core_ok and not hard:
+    validate_ok = pipe.get("validate_ok", True)
+    files_exist = all(os.path.exists(os.path.join(args.outdir, f))
+                      for f in ("figure.svg", "figure.pdf", "figure.png"))
+    if validate_ok and files_exist:
         status = "success"
-    elif svg_ok:
+    elif files_exist:
         status = "partial"
     else:
         status = "failed"

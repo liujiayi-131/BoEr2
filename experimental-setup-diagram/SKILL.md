@@ -58,8 +58,7 @@ python3 scripts/run_pipeline.py --spec assets/example-route.json --outdir /tmp/o
 
 - [ ] 每个 `step` 有唯一 `step_number` 且与正文逐条对照（source 齐备）。
 - [ ] 主序列/并行支路/循环回流/终止条件齐全；branch 有是/否，loop 有方向与终止说明。
-- [ ] 技术路线有阶段泳道（目标/方法）与里程碑，阶段间 dependency 体现推进顺序；材料明确给出输入/输出/物料流时才用对应实体/边表达，材料未给则标 uncertainty、不臆造。
-- [ ] 循环回流若材料写明终止条件则填 `termination`；材料未写则标 uncertainty、不编造条件。
-- [ ] 图例与图面一致（颜色 + 流向类型，含 material flow）。
+- [ ] 技术路线有阶段泳道（目标/方法）与里程碑，阶段间 dependency 体现推进顺序。
+- [ ] 图例与图面一致（颜色 + 流向类型）。
 - [ ] `result.json` 回填 `output_contract` 全字段 + case_id + status/sources/uncertainty/change_log。
 - [ ] SVG/PDF/PNG 已产出，字体嵌入、DPI 达标。
