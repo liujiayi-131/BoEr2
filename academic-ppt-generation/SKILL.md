@@ -51,6 +51,7 @@ description: 从论文正文、结果段落或提纲生成与编辑学术 PPT：
 每页：`title`（主张句）、`claim`、`bullets`（≤5 条、每条 ≤15 词）、`evidence`（每条含 kind/ref/location/verbatim/unit/conditions/note）。规则见 `references/evidence-mapping.md`：
 - 编号用论文原文编号；单位与必要条件保留；禁止示意图当数据、他人结果当本文结果、模型当实测。
 - 每页至少一条可回溯证据；无证据的主张删除或标"作者推断"。
+- 写完后跑 `scripts/validate_outline.py --outline /app/work/outline.json`：结构硬错必修；「主张数值不在证据里」「figure/table/data 证据缺 verbatim」等软告警逐条核对，确系编造/取整的改正。
 
 ### 步骤 4：写讲解备注
 
@@ -75,8 +76,8 @@ description: 从论文正文、结果段落或提纲生成与编辑学术 PPT：
 
 按 `references/versioning.md`：
 - 每次成稿保存带版本号 `_vN.pptx`，最新版用固定名 `<case_id>_slides.pptx`；`change_log` 每条记 version/what/why/pages/rolled_back_from。
-- 多轮修改用 `scripts/diff_slides.py` 出逐页 diff，确认改动只落在预期页；回退=恢复上一版并记录 `rolled_back_from`。
-- result.json 回填 `output_contract` 全字段 + `case_id` + 标准字段（presentation/narrative/page_evidence/version/sources/uncertainty/change_log，见 `references/result-schema.md`）；写入前 `ls` 确认产物真实存在；`status` 与产物一致。
+- 多轮修改用 `scripts/diff_slides.py --old ... --new ... --out ... --expect-pages <页号>` 出逐页 diff 并**校验改动只落在预期页**（落在预期之外退出非零）；回退=恢复上一版并记录 `rolled_back_from`。
+- 手写 `/app/output/result.json`（按 `assets/result-template.json`）：从 outline 提炼 `presentation/narrative/page_evidence/speaker_notes_summary/version`，回填 `output_contract` 全部字段 + `case_id` + `status/sources/uncertainty/change_log`。写入前 `ls` 确认产物真实存在；`status` 与产物一致；脚本未覆盖的语义字段如实补齐、无法判断的写进 `uncertainty`。
 
 ---
 
@@ -140,7 +141,9 @@ python3 scripts/build_pptx.py --outline /app/work/outline_v2.json \
 python3 scripts/diff_slides.py --old /app/output/slides_v1.pptx \
   --new /app/output/slides_v2.pptx --out /app/output/diff/v2-vs-v1.md
 
-# 写 result.json（回填 output_contract + case_id + status/sources/uncertainty/change_log/version）
+# 8) 手写 result.json：按 assets/result-template.json 回填 output_contract 全字段 + case_id
+#    + status/sources/uncertainty/change_log，并从 outline 提炼 presentation/narrative/page_evidence/version
+#    （写入前 ls 确认产物存在；status 与产物一致）
 ```
 
 示意输出（标注为示例）：`slides.pptx`（最新可编辑源）+ `slides.pdf` + 逐页 PNG + `diff/` + `versions.json` + `result.json`。
@@ -149,10 +152,10 @@ python3 scripts/diff_slides.py --old /app/output/slides_v1.pptx \
 
 - [ ] 每页有 `role` 且与内容匹配；页序可讲、页数 ≤ 上限。
 - [ ] 标题是主张句；每页 ≤5 要点；主结论页齐全。
-- [ ] 每页 evidence 有 ref+location，编号/单位/条件与原文一致，无张冠李戴。
+- [ ] 每页 evidence 有 ref+location+verbatim，编号/单位/条件与原文一致；主张里的数值都能在证据里溯源，无张冠李戴/按印象取整。
 - [ ] 图表：可重绘的来自数据表并标注来源；不可重绘的引用原图+逐字图注；无占位图/凭空曲线/示意图当数据。
 - [ ] 备注四段齐全且不重复页面文字。
 - [ ] PPTX 用模板母版/版式，源文件可逐页编辑。
 - [ ] PDF/PNG 真实存在，页数一致、无空白页、无缺字、无溢出。
-- [ ] 版本：change_log 逐条记录 what/why/pages；diff 已出；可回退。
+- [ ] 版本：change_log 逐条记录 what/why/pages；diff 已出且改动只落在预期页（`--expect-pages`）；可回退。
 - [ ] result.json 回填 output_contract 全字段 + case_id + status/sources/uncertainty/change_log/version；产物均真实存在；无凭证/Token。
