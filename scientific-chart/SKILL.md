@@ -44,7 +44,7 @@ description: 从表格、统计结果或实验记录生成与编辑科研数据�
 
 ### 步骤 4：生成可编辑 SVG/PNG（重点方向三）
 
-`scripts/render_chart.py --spec S.json --out figure.svg --png figure.png`：matplotlib 出图，`svg.fonttype='none'` 文字可编辑，CJK 字体自动选用；输出 `data_mapping.json`（每个系列 color/marker/values/yerr/data_ref）供图↔数据双向回溯。样式规则见 `references/style-annotation.md`。
+`scripts/render_chart.py --spec S.json --out figure.svg --png figure.png`：matplotlib 出图，`svg.fonttype='none'` 文字可编辑，CJK 字体自动选用；输出 `data_mapping.json`（series 级 color/marker/values/yerr/data_ref + glyphs 级逐柱/逐点→源表 行/字段/值 的映射）供图↔数据双向回溯。样式规则见 `references/style-annotation.md`。
 
 ### 步骤 5：导出与期刊检查
 
@@ -114,7 +114,7 @@ python3 scripts/make_result.py --case /input/case.json --spec /app/work/spec.jso
 
 ## 自查清单（提交前逐项过）
 
-- [ ] 每个系列有 color/marker + data_ref（field/rows/table/unit），图元↔源数据可双向回溯。
+- [ ] 每个系列有 color/marker + data_ref；`data_mapping.glyphs` 逐图元（柱/点/热图单元）落到源表行/字段/值，可双向回溯。
 - [ ] 图面数值 == data_mapping.values == 源表对应行值；柱状图数值标签（value_labels）与柱高一致；单位/量级一致。
 - [ ] 颜色唯一、图例与系列一一对应；误差线含义（SD/SE/CI）与样本量写明。
 - [ ] 轴标签/单位/刻度齐全；显著性标记（significance[]）括号+符号已渲染，含义在 note 写明。

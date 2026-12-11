@@ -51,6 +51,25 @@ def _series_meta(s, x_values, mapping):
     })
 
 
+def _glyph_map(s, x_values, glyphs, n=None):
+    """Record each glyph (bar/point) with its exact source cell — table/field/row — so the
+    figure can be traced glyph-by-glyph back to the source data (bidirectional trace)."""
+    y = s.get("y") or []
+    n = len(y) if n is None else n
+    dr = s.get("data_ref") or {}
+    rows = dr.get("rows") or []
+    xs = x_values if x_values is not None else s.get("x")
+    for j in range(n):
+        yv = y[j] if j < len(y) else None
+        xv = xs[j] if isinstance(xs, (list, tuple)) and j < len(xs) else (j + 1)
+        src = None
+        if dr:
+            src = {"table": dr.get("table"), "field": dr.get("field")}
+            if isinstance(rows, list) and j < len(rows):
+                src["row"] = rows[j]
+        glyphs.append({"series": s.get("id", "?"), "x_value": xv, "value": yv, "source": src})
+
+
 def _draw_significance(ax, spec, series, xs, bar_tops=None):
     """Draw significance brackets (bar: between two series at x_index; line/scatter: text
     label above the two series at x_index)."""
@@ -81,7 +100,7 @@ def _draw_significance(ax, spec, series, xs, bar_tops=None):
         ax.text((x1 + x2) / 2, ytop + yrange * 0.02, label, ha="center", va="bottom", fontsize=10)
 
 
-def render_single(ax, spec, mapping):
+def render_single(ax, spec, mapping, glyphs):
     """Render one panel (bar/line/scatter/box/heatmap) into ax; append glyph->data mapping."""
     ct = spec.get("chart_type", "bar")
     series = spec.get("series", [])
@@ -116,6 +135,7 @@ def render_single(ax, spec, mapping):
             for j, (px, yy) in enumerate(zip(pos, y)):
                 bar_tops[(i, j)] = (px, yy)
             _series_meta(s, x_values, mapping)
+            _glyph_map(s, x_values, glyphs, n)
         if x_values:
             ax.set_xticks(xs)
             ax.set_xticklabels([str(v) for v in x_values])
@@ -141,6 +161,7 @@ def render_single(ax, spec, mapping):
                 ax.plot(xs, y, marker=s.get("marker", "o"), color=s.get("color"),
                         linestyle=s.get("linestyle", "-"), label=s.get("label"))
             _series_meta(s, x_values, mapping)
+            _glyph_map(s, x_values, glyphs, len(y))
         if x_values and not all(isinstance(v, (int, float)) for v in x_values):
             ax.set_xticks(range(len(x_values)))
             ax.set_xticklabels([str(v) for v in x_values])
@@ -152,6 +173,7 @@ def render_single(ax, spec, mapping):
             ax.scatter(s["x"], s["y"], color=s.get("color"), marker=s.get("marker", "o"),
                        label=s.get("label"))
             _series_meta(s, None, mapping)
+            _glyph_map(s, None, glyphs, len(s.get("y") or []))
         xs = series[0].get("x", range(len(series[0].get("y", [])))) if series else []
         _draw_significance(ax, spec, series, xs)
     elif ct == "box":
@@ -182,6 +204,13 @@ def render_single(ax, spec, mapping):
             ax.figure.colorbar(im, ax=ax)
         mapping.append({"chart_type": "heatmap", "matrix": m, "row_labels": row,
                         "col_labels": col, "data_ref": spec.get("data_ref", {})})
+        dr = spec.get("data_ref", {})
+        for ri in range(len(m)):
+            for ci in range(len(m[ri])):
+                rlab = row[ri] if ri < len(row) else (ri + 1)
+                clab = col[ci] if ci < len(col) else (ci + 1)
+                glyphs.append({"heatmap_cell": [rlab, clab], "value": m[ri][ci],
+                               "source": dr or None})
     else:
         raise ValueError("unknown chart_type '%s'" % ct)
 
@@ -221,7 +250,7 @@ def main():
     export = spec.get("export", {})
     dpi = export.get("dpi", 600)
 
-    mapping = []
+    mapping, glyphs = [], []
     if spec.get("chart_type") == "multi_panel":
         panels = spec.get("panels", [])
         n = len(panels)
@@ -229,14 +258,14 @@ def main():
         rows = (n + cols - 1) // cols
         fig, axes = plt.subplots(rows, cols, figsize=(w_in, h_in), squeeze=False)
         for ax, p in zip(axes.flat, panels):
-            render_single(ax, p, mapping)
+            render_single(ax, p, mapping, glyphs)
         for ax in axes.flat[len(panels):]:
             ax.axis("off")
         fig.suptitle(spec.get("title", ""))
         fig.tight_layout()
     else:
         fig, ax = plt.subplots(figsize=(w_in, h_in))
-        render_single(ax, spec, mapping)
+        render_single(ax, spec, mapping, glyphs)
         fig.tight_layout()
 
     os.makedirs(os.path.dirname(os.path.abspath(args.out)) or ".", exist_ok=True)
@@ -253,6 +282,7 @@ def main():
         "output": args.out,
         "chart_type": spec.get("chart_type"),
         "series": mapping,
+        "glyphs": glyphs,
         "x": spec.get("x", {}),
     }
     with open(rpath, "w", encoding="utf-8") as f:
