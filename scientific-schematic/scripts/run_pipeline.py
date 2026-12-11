@@ -50,7 +50,7 @@ def main():
     # 1) validate
     p = _run([_script("validate_diagram.py"), "--spec", args.spec, "--json"])
     report["steps"]["validate"] = _json_or_none(p.stdout) or {"error": p.stderr}
-    report["validate_ok"] = p.returncode != 2  # soft issues (exit 1) are not a status failure
+    report["validate_ok"] = p.returncode == 0
     if p.returncode == 2:
         print("ERROR: hard schema errors (see report)"); sys.exit(2)
 

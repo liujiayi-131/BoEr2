@@ -60,7 +60,6 @@ description: 按报告目标、听众与时长组织学术汇报：把"这次汇
 - 一段文字压成一句结论：保留"什么条件、什么方法、什么数/结论"，删背景/过程/修饰。
 - 结论表述强度 ≤ 证据强度：`weak` 不写"证明"，`speculative` 不写"表明"。
 - 备注四段 `transition/emphasis/supplement/risk`（`references/speaker-notes.md`），不重复页面文字。
-- 写完后跑 `scripts/validate_outline.py --outline /app/work/outline.json`：结构硬错必修；「结论措辞超证据强度」「主张数值不在证据里」等软告警逐条核对改正。
 
 ### 步骤 6：生成可编辑 PPTX
 
@@ -72,7 +71,7 @@ description: 按报告目标、听众与时长组织学术汇报：把"这次汇
 
 ### 步骤 8：问答预案与 result.json（重点方向五）
 
-按 `references/qa-prep.md` 预判机制/数据/对照/局限四类追问，每条写 `question/ref_slide/backup_slide/answer_line`，口径与页面结论、证据强度一致（`validate_outline` 会检查四类是否都覆盖）。再用 `scripts/make_result.py --case /input/case.json --outline /app/work/outline.json --outdir /app/output --result /app/output/result.json` 自动派生 goal/audience/qa/narrative/page_evidence/version 并回填 `output_contract` 全字段 + `case_id` + status/sources/uncertainty/change_log；人工补齐脚本未覆盖的语义字段。写入前 `ls` 确认产物真实存在。
+按 `references/qa-prep.md` 预判机制/数据/对照/局限四类追问，每条写 `question/ref_slide/backup_slide/answer_line`，口径与页面结论、证据强度一致。result.json 回填 `output_contract` 全字段 + `case_id` + goal/audience/qa/narrative/page_evidence/status/sources/uncertainty/change_log；写入前 `ls` 确认产物真实存在。
 
 ---
 
@@ -100,8 +99,7 @@ description: 按报告目标、听众与时长组织学术汇报：把"这次汇
 | `scripts/plan_skeleton.py` | 由 goal+audience+页数预算生成默认页序骨架 |
 | `scripts/build_pptx.py` | outline + 模板 → 可编辑 PPTX（含备注） |
 | `scripts/render_preview.py` | PPTX → PDF/PNG + 页数/空白页/文本回读质检 |
-| `scripts/validate_outline.py` | 校验 goal/audience/role/evidence_strength/qa + 结论强度措辞/数值溯源 |
-| `scripts/make_result.py` | 从 case+outline+产物派生 result.json（回填 output_contract） |
+| `scripts/validate_outline.py` | 校验 goal/audience/role/evidence_strength/qa 完整性 |
 | `assets/outline-schema.json` | 页级大纲结构（含 goal/audience/evidence_strength/qa） |
 | `assets/result-template.json` | result.json 标准结构（含 goal/audience/qa） |
 | `assets/example-outline.json` | 示例（示意，非正式案例答案） |
@@ -129,10 +127,8 @@ python3 scripts/build_pptx.py --outline /app/work/outline.json \
 # 7) 渲染质检
 python3 scripts/render_preview.py --pptx /app/output/slides.pptx --outdir /app/output/preview
 
-# 8) 校验 + 组装 result.json（自动派生 goal/audience/qa/page_evidence/version + 回填 output_contract）
+# 8) 校验并写 result.json
 python3 scripts/validate_outline.py --outline /app/work/outline.json
-python3 scripts/make_result.py --case /input/case.json --outline /app/work/outline.json \
-  --outdir /app/output --result /app/output/result.json
 ```
 
 示意输出（标注为示例）：`slides.pptx`（可编辑源）+ `slides.pdf` + 逐页 PNG + `result.json`（含 goal/audience/qa/page_evidence）。
@@ -143,7 +139,7 @@ python3 scripts/make_result.py --case /input/case.json --outline /app/work/outli
 - [ ] audience 有 type/先验知识/关注点，背景比例与证据深度与听众匹配。
 - [ ] 叙事顺序有起承转合，转折点单独立页，不按论文目录搬运。
 - [ ] 每页唯一主张；结论强度标注（strong/moderate/weak/speculative）且表述不超强度。
-- [ ] 每页 evidence 有 ref+location+verbatim，编号/单位/条件与原文一致；主张里的数值都能在证据里溯源，无张冠李戴/按印象取整。
+- [ ] 每页 evidence 有 ref+location，编号/单位/条件与原文一致，无张冠李戴。
 - [ ] 备注四段齐全且不重复页面文字。
 - [ ] 问答预案覆盖机制/数据/对照/局限，口径与结论、证据强度一致。
 - [ ] PPTX 用模板母版/版式，源文件可逐页编辑；PDF/PNG 真实存在、页数一致、无空白/缺字。

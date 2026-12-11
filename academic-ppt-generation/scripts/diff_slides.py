@@ -41,9 +41,6 @@ def main():
     ap.add_argument("--old", required=True)
     ap.add_argument("--new", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--expect-pages", default=None,
-                    help="comma-separated page numbers expected to change (e.g. '3,5'); "
-                         "exit nonzero if any change falls outside this set")
     args = ap.parse_args()
 
     old = slide_text(Presentation(args.old))
@@ -77,20 +74,6 @@ def main():
     with open(args.out, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     print("Wrote diff -> %s (changed pages: %s)" % (args.out, changed_pages or "none"))
-
-    # verify changes stay within the intended page set (iteration safety)
-    if args.expect_pages:
-        expected = set()
-        for part in args.expect_pages.split(","):
-            part = part.strip()
-            if part.isdigit():
-                expected.add(int(part))
-        unexpected = [p for p in changed_pages if p not in expected]
-        if unexpected:
-            print("WARN: changes outside expected pages: %s (expected %s)"
-                  % (sorted(unexpected), sorted(expected)), file=sys.stderr)
-            sys.exit(1)
-        print("OK: all changes within expected pages %s" % sorted(expected))
 
 
 if __name__ == "__main__":

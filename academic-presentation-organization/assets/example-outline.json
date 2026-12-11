@@ -18,7 +18,6 @@
     "evidence_depth": "full"
   },
   "qa": [
-    {"question": "新催化剂为什么能提高转化率？（机理）", "ref_slide": 3, "backup_slide": "备用页：催化循环机理示意图", "answer_line": "新催化剂降低活化能、改变反应路径（§2.3 机理讨论）。"},
     {"question": "这个方法比现有方法强在哪？", "ref_slide": 4, "backup_slide": "备用页：与 3 种基线方法的完整对比表", "answer_line": "相对基线 X，转化率 62%→88%，且不增成本（Fig. 3 / Table 2）。"},
     {"question": "结果可重复吗？", "ref_slide": 4, "backup_slide": "无", "answer_line": "n=3，SD ±2%，条件 300 K、1 atm（§3.2）。"},
     {"question": "换温度还成立吗？", "ref_slide": 5, "backup_slide": "备用页：280–320 K 完整曲线", "answer_line": "280–320 K 内均 >80%（Table 2）。"},
@@ -51,12 +50,12 @@
     {"id": 4, "role": "result", "layout": "picture_caption", "title": "转折：转化率 62% → 88%（创新点）", "claim": "300 K、1 atm 下新方法使转化率从 62% 提升到 88%。", "evidence_strength": "strong",
      "bullets": [{"text": "基线 62% → 新方法 88%", "level": 0}, {"text": "SD ±2%（n=3）", "level": 0}],
      "figures": [{"source": "chart-fig3.png", "caption": "Fig. 3. Conversion under the new method versus baseline.（据 Table 2 数据重绘）", "alt": "转化率对比图"}],
-     "evidence": [{"kind": "figure", "ref": "Fig. 3", "location": "§3.2 / p.7", "verbatim": "Fig. 3. Conversion under the new method versus baseline.", "unit": "%", "conditions": "300 K, 1 atm, n=3", "note": "该图由 Table 2 数据重绘（转化率 62% → 88%，300 K, 1 atm），支持本页主张"}],
+     "evidence": [{"kind": "figure", "ref": "Fig. 3", "location": "§3.2 / p.7", "verbatim": "Fig. 3. Conversion under the new method versus baseline.", "unit": "%", "conditions": "300 K, 1 atm, n=3", "note": "该图由 Table 2 数据重绘，支持本页主张"}],
      "speaker_notes": {"transition": "上页给方法，本页给核心转折点。", "emphasis": "强调 88% 在 300 K、1 atm 下得到，且对比基线 62%。", "supplement": "n=3，SD ±2%；数据源 Table 2。", "risk": "最可能被问新颖性与可重复性——用 Fig.3 与 §3.2 应对。"}},
     {"id": 5, "role": "result", "layout": "table", "title": "稳健性：280–320 K 均 >80%", "claim": "新方法在 280–320 K 内均保持 >80% 转化率。", "evidence_strength": "strong",
      "bullets": [{"text": "宽温区稳健，见下表", "level": 0}],
      "tables": [{"header": ["温度 K", "转化率 %"], "rows": [["280", "82"], ["300", "88"], ["320", "85"]], "caption": "Table 2. Conversion across 280–320 K."}],
-     "evidence": [{"kind": "table", "ref": "Table 2", "location": "§3.3 / p.8", "verbatim": "Table 2. Conversion across 280–320 K.", "unit": "%", "conditions": "280–320 K", "note": "表给多温度点（280–320 K 内 >80%），支持稳健性主张"}],
+     "evidence": [{"kind": "table", "ref": "Table 2", "location": "§3.3 / p.8", "verbatim": "Table 2. Conversion across 280–320 K.", "unit": "%", "conditions": "280–320 K", "note": "表给多温度点，支持稳健性主张"}],
      "speaker_notes": {"transition": "上页给标准条件结果，本页给稳健性。", "emphasis": "强调宽温区 >80%。", "supplement": "完整温度曲线在 Fig. 4（备用页）。", "risk": "可能被问高温区——320 K 处 85%，仍 >80%。"}},
     {"id": 6, "role": "conclusion", "layout": "section", "title": "结论与限制", "claim": "新方法显著优于基线、不增成本；样本量较小。", "evidence_strength": "moderate",
      "bullets": [{"text": "转化率 62%→88%，不增成本", "level": 0}, {"text": "限制：n=3，未工业放大验证", "level": 0}],

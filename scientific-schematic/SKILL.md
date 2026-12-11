@@ -40,7 +40,7 @@ description: 从科研材料（文字描述、数据表或草图）生成与编�
 
 ### 步骤 3：校验（渲染前必做）
 
-`scripts/validate_diagram.py --spec S.json`：结构（id 唯一、关系指向存在实体、无自环）+ 可回溯（每元素有 source.ref）+ 关系语义（激活/抑制方向不与原文措辞矛盾）+ 图例-数据一致（颜色唯一、category 一一对应）。硬错误必须修，软问题记 issues 并说明（软问题不改变 `status`）。
+`scripts/validate_diagram.py --spec S.json`：结构（id 唯一、关系指向存在实体）+ 可回溯（每元素有 source.ref）+ 图例-数据一致（颜色唯一、category 一一对应）。硬错误必须修，软问题记 issues 并说明。
 
 ### 步骤 4：生成分层可编辑 SVG（重点方向三）
 
@@ -80,7 +80,7 @@ description: 从科研材料（文字描述、数据表或草图）生成与编�
 |-|-|
 | `scripts/render_schematic.py` | 实体—关系清单 → 分层可编辑 SVG（拓扑布局+关系端符+图例） |
 | `scripts/export_figure.py` | SVG → PDF/PNG/TIFF/EPS + 期刊参数检查 |
-| `scripts/validate_diagram.py` | 结构+可回溯+关系方向/极性一致性+图例颜色一致性+包含环校验 |
+| `scripts/validate_diagram.py` | 结构+可回溯+图例数据一致性+关系类型/方向/包含环校验 |
 | `scripts/make_result.py` | 从 case+spec+报告组装 result.json（回填 output_contract） |
 | `scripts/run_pipeline.py` | 一键 validate→render→export→汇总 report |
 | `assets/entity-relation-schema.json` | 实体—关系清单结构定义 |
@@ -115,7 +115,7 @@ python3 scripts/make_result.py --case /input/case.json --spec /app/work/spec.jso
 
 - [ ] 每个实体/关系有 source.ref + verbatim，label/数值/单位与材料一致，方向不反。
 - [ ] 图例 category 与数据分类一一对应，颜色唯一，实体 category 全有图例项。
-- [ ] validate_diagram 无硬错误；关系类型/方向合法、无自环、包含关系无环；激活/抑制极性不与原文矛盾；issues 已处理或说明。
+- [ ] validate_diagram 无硬错误；关系类型/方向合法、无自环、包含关系无环；issues 已处理或说明。
 - [ ] SVG 分层（edges/nodes/labels/legend）、文字可编辑、font-family 可替换；箭头/端符与关系类型一致。
 - [ ] 无节点重叠、文字溢出、引导线穿节点；缩到目标尺寸仍可读。
 - [ ] PDF 字体已嵌入；PNG/TIFF 像素宽 ≥ mm/25.4×DPI；色彩空间符合要求。

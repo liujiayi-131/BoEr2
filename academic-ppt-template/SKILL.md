@@ -62,7 +62,7 @@ description: 把论文内容套进指定学术 PPT 模板并做格式适配：�
 
 ### 步骤 8：result.json（完整、可复核）
 
-从 `pipeline_report.json` 与 `build_report.json` 摘录，**逐字段手工**回填 `output_contract` 全字段 + `case_id` + 标准字段（见 `assets/result-template.json`）：presentation、narrative、page_evidence、`template_application`（layout_map/theme_fonts/placeholder_fallbacks）、`figure_adaptation`（每条 contain/cover/target_in）、`consistency_check`（title_position_mode/title_size_mode_pt/bullet_size_mode_pt/issues）、sources、uncertainty、change_log。写入前 `ls` 确认产物真实存在；`status` 与产物一致；三个方向的记录必须齐全，不得只给成品不给记录。
+从 `pipeline_report.json` 摘录，回填 `output_contract` 全字段 + `case_id` + 标准字段：presentation、narrative、page_evidence、`template_application`（layout_map/theme_fonts/placeholder_fallbacks）、`figure_adaptation`（每条 contain/cover/target_in）、`consistency_check`（title_position_mode/issues）、sources、uncertainty、change_log。写入前 `ls` 确认产物真实存在；`status` 与产物一致；三个方向的记录必须齐全，不得只给成品不给记录。
 
 ---
 
@@ -90,7 +90,7 @@ description: 把论文内容套进指定学术 PPT 模板并做格式适配：�
 | `scripts/run_pipeline.py` | 一键：inspect→build→consistency→render→汇总 report |
 | `scripts/inspect_template.py` | 读模板母版/版式/占位符/主题字体/主题色 |
 | `scripts/fit_image.py` | 按容器等比缩放（contain）或裁切（cover），可独立预估/裁切 |
-| `scripts/check_consistency.py` | 整册标题位置/字号/页脚一致性 + 众数字段 |
+| `scripts/check_consistency.py` | 整册标题位置/字号/页脚一致性校验 |
 | `scripts/build_pptx.py` | outline + 模板 → 可编辑 PPTX（真套占位符、图表等比、出 layout_map/fit 报告） |
 | `scripts/render_preview.py` | PPTX → PDF/PNG + 页数/空白页/文本回读质检 |
 | `scripts/validate_outline.py` | 校验页结构与证据映射完整性 |
@@ -116,9 +116,8 @@ python3 scripts/inspect_template.py --template /input/template.pptx --json
 python3 scripts/run_pipeline.py --outline /app/work/outline.json \
   --template /input/template.pptx --outdir /app/output
 
-# 8) 写 result.json（从 pipeline_report.json / build_report.json 摘录
-#    template_application / figure_adaptation / consistency_check，
-#    逐字段手工回填 output_contract + case_id + status/sources/uncertainty/change_log）
+# 8) 写 result.json（从 pipeline_report.json 摘录 template_application/figure_adaptation/consistency_check，
+#    回填 output_contract + case_id + status/sources/uncertainty/change_log）
 ```
 
 示意输出（标注为示例）：`slides.pptx`（可编辑源）+ `slides.pdf` + 逐页 PNG + `pipeline_report.json` + `result.json`（含模板套用/图表适配/一致性校验记录）。

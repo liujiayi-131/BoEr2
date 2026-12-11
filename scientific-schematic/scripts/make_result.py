@@ -113,12 +113,10 @@ def main():
 
     case_id = case.get("case_id") or spec.get("case_id") or ""
     validate = pipe.get("steps", {}).get("validate", {})
-    hard = bool(validate.get("hard_errors"))
+    validate_ok = pipe.get("validate_ok", True)
     files_exist = all(os.path.exists(os.path.join(args.outdir, f))
                       for f in ("figure.svg", "figure.pdf", "figure.png"))
-    # Soft validation issues (exit 1) are advisory and must not downgrade status;
-    # only hard schema errors (exit 2) or missing files do.
-    if files_exist and not hard:
+    if validate_ok and files_exist:
         status = "success"
     elif files_exist:
         status = "partial"

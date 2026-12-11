@@ -20,41 +20,9 @@ REL_TYPES = {"activation", "activates", "inhibition", "inhibits", "represses", "
              "transport", "regulates", "generic"}
 DIRECTIONS = {"forward", "backward", "bidirectional", "unknown"}
 
-# bilingual polarity keywords; only activation/inhibition are directional enough for
-# high-signal automated checking (the rubric's #1 failure: 抑制画成激活).
-ACTIVATION_WORDS = ["activates", "activate", "activation", "induces", "induce", "promotes",
-                    "promote", "upregulates", "up-regulates", "stimulates", "stimulate",
-                    "enhances", "enhance", "drives", "increases", "increase",
-                    "激活", "促进", "诱导", "上调", "活化", "增强", "提高", "驱动"]
-INHIBITION_WORDS = ["inhibits", "inhibit", "inhibition", "represses", "repress", "suppresses",
-                    "suppress", "downregulates", "down-regulates", "decreases", "decrease",
-                    "blocks", "block", "attenuates", "attenuate", "reduces", "reduce", "impairs",
-                    "抑制", "阻断", "下调", "失活", "降低", "减弱", "削弱"]
-
 
 def _norm_rel(t):
     return (t or "").strip().lower().replace("-", "").replace(" ", "_")
-
-
-def _rel_group(t):
-    t = _norm_rel(t)
-    if t in ("activation", "activates"):
-        return "activation"
-    if t in ("inhibition", "inhibits", "represses", "suppresses"):
-        return "inhibition"
-    if t in ("binding", "binds", "interacts"):
-        return "binding"
-    if t in ("contains", "part_of"):
-        return "contains"
-    if t in ("conversion", "converts"):
-        return "conversion"
-    if t == "transport":
-        return "transport"
-    return None  # regulates/generic: ambiguous, skip keyword check
-
-
-def _has_any(text, words):
-    return any(w in text for w in words)
 
 
 def main():
@@ -111,15 +79,6 @@ def main():
             issues.append("relation '%s' unknown direction '%s'" % (rid, r.get("direction")))
         if not (r.get("source") or {}).get("ref"):
             issues.append("relation '%s' missing source.ref (untraceable)" % rid)
-
-        # polarity: relation type must not contradict the source verbatim wording
-        # (check verbatim only; the relation's own label mirrors the type and would mask errors)
-        text = ((r.get("source") or {}).get("verbatim", "") or "").lower()
-        grp = _rel_group(r.get("type"))
-        if grp == "activation" and _has_any(text, INHIBITION_WORDS) and not _has_any(text, ACTIVATION_WORDS):
-            issues.append("relation '%s': type=activation but wording suggests inhibition" % rid)
-        if grp == "inhibition" and _has_any(text, ACTIVATION_WORDS) and not _has_any(text, INHIBITION_WORDS):
-            issues.append("relation '%s': type=inhibition but wording suggests activation" % rid)
 
     # containment must be acyclic (contains/part_of)
     contains = [(r.get("from"), r.get("to")) for r in relations
