@@ -22,7 +22,7 @@ description: 从表格、统计结果或实验记录生成与编辑科研数据�
 
 ## 总流程（七步）
 
-0. 读约束 → 1. 解析源数据与图型 → 2. 建图表规格与源数据关联 → 3. 校验 → 4. 生成可编辑 SVG/PNG → 5. 导出与期刊检查 → 6. 复核与 result.json。
+0. 读约束 → 1. 解析源数据与图型 → 2. 建图表规格与源数据关联 → 3. 校验 → 4. 生成可编辑 SVG/PNG → 5. 导出与期刊检查 → 6. 数值交叉核验 + 复核与 result.json。
 
 ---
 
@@ -50,9 +50,17 @@ description: 从表格、统计结果或实验记录生成与编辑科研数据�
 
 `scripts/export_figure.py --svg figure.svg --outdir out/ --width-mm 174 --dpi 600`：PDF（字体嵌入）+ TIFF（LZW，可 CMYK）+ EPS；自动记录尺寸/分辨率/字体嵌入/色彩空间到 `export_report.json`。规则见 `references/editable-export.md`。
 
-### 步骤 6：复核与 result.json
+### 步骤 6：数值交叉核验 + 复核与 result.json
 
-逐系列核对：图面数值 == data_mapping.values == 源表 field 在 rows 行的值；轴单位/图例/误差线/显著性标注一致。用 `scripts/make_result.py --case … --spec … --outdir … --result …` 自动回填 `output_contract` 全字段 + `case_id` + 标准字段（figure/data_mapping/annotation/export_checks/sources/uncertainty/change_log，见 `assets/result-template.json`），再人工补齐脚本未覆盖的语义字段。写入前 `ls` 确认产物真实存在；`status` 与产物一致。
+先做数值交叉核验（重点方向四「源数据关联/数值一致」）：若源数据表是 CSV/TSV/JSON（或能把表导出成 CSV），跑
+
+```
+python3 scripts/verify_source.py --spec S.json --data 源表文件 --report verify_report.json
+```
+
+它把每个系列的 `y` 与源表 `data_ref.field` 在 `data_ref.rows` 行的实际值**逐项比对**，抓到抄错/截断/串行的数值即报 `MISMATCH`。有 mismatch 就改 spec 重跑 render；字段无法核验（源表缺列/行越界/文件不可解析）时如实记进 `uncertainty`，不臆造。源数据文件不可得时跳过本步并在 `change_log` 说明。
+
+再逐系列复核：图面数值 == data_mapping.values == 源表 field 在 rows 行的值；轴单位/图例/误差线/显著性标注一致。用 `scripts/make_result.py --case … --spec … --outdir … --result … --verify verify_report.json` 自动回填 `output_contract` 全字段 + `case_id` + 标准字段（figure/data_mapping/glyph_mapping/annotation/export_checks/source_value_verification/sources/uncertainty/change_log，见 `assets/result-template.json`），再人工补齐脚本未覆盖的语义字段。写入前 `ls` 确认产物真实存在；`status` 与产物一致。
 
 ---
 
@@ -82,11 +90,13 @@ description: 从表格、统计结果或实验记录生成与编辑科研数据�
 | `scripts/render_chart.py` | 图表规格 → 可编辑 SVG + PNG + 源数据映射 |
 | `scripts/export_figure.py` | SVG → PDF/PNG/TIFF/EPS + 期刊参数检查 |
 | `scripts/validate_chart.py` | 结构+源数据关联+图元映射+标注校验 |
+| `scripts/verify_source.py` | spec 数值 ↔ 源数据表逐项交叉核验（CSV/TSV/JSON） |
 | `scripts/make_result.py` | 从 case+spec+报告组装 result.json（回填 output_contract） |
 | `scripts/run_pipeline.py` | 一键 validate→render→export→汇总 report |
 | `assets/chart-schema.json` | 图表规格结构定义 |
 | `assets/result-template.json` | result.json 标准结构 |
 | `assets/example-chart.json` | 示例（示意，非正式案例答案） |
+| `assets/example-source.csv` | 示例源数据表（与 example-chart.json 数值一致，演示核验） |
 | `references/*.md` | 各步骤详细规则 |
 
 依赖：Python 3 + `matplotlib`（生成可编辑 SVG + PDF + PNG）+ `Pillow`（TIFF）+ `pdftocairo`（EPS）+ `pdffonts`（字体检查）。**不依赖 cairosvg/Inkscape**。缺失时报错退出非零。
@@ -105,8 +115,11 @@ python3 scripts/validate_chart.py --spec /app/work/spec.json
 # 4-5) 一键：校验 → 生成可编辑 SVG/PNG → 导出 PDF/TIFF/EPS → 汇总报告
 python3 scripts/run_pipeline.py --spec /app/work/spec.json --outdir /app/output --width-mm 174 --dpi 600
 
-# 6) 组装 result.json（自动回填 output_contract 全字段 + case_id + data_mapping/annotation/export_checks + status/sources/uncertainty/change_log）
-python3 scripts/make_result.py --case /input/case.json --spec /app/work/spec.json --outdir /app/output --result /app/output/result.json
+# 6) 数值交叉核验：spec 的 y 逐项比对源数据表 field/rows（源表为 CSV/TSV/JSON 时）
+python3 scripts/verify_source.py --spec /app/work/spec.json --data /app/work/source.csv --report /app/output/verify_report.json
+
+# 7) 组装 result.json（自动回填 output_contract 全字段 + case_id + data_mapping/glyph_mapping/source_value_verification + status/sources/uncertainty/change_log）
+python3 scripts/make_result.py --case /input/case.json --spec /app/work/spec.json --outdir /app/output --result /app/output/result.json --verify /app/output/verify_report.json
 # 之后人工补齐脚本未覆盖的语义字段（如 output_contract 里未按名字映射的字段）
 ```
 
@@ -116,6 +129,7 @@ python3 scripts/make_result.py --case /input/case.json --spec /app/work/spec.jso
 
 - [ ] 每个系列有 color/marker + data_ref；`data_mapping.glyphs` 逐图元（柱/点/热图单元）落到源表行/字段/值，可双向回溯。
 - [ ] 图面数值 == data_mapping.values == 源表对应行值；柱状图数值标签（value_labels）与柱高一致；单位/量级一致。
+- [ ] 源表为 CSV/TSV/JSON 时已跑 verify_source.py，mismatches=0；无法核验的字段已在 uncertainty 说明。
 - [ ] 颜色唯一、图例与系列一一对应；误差线含义（SD/SE/CI）与样本量写明。
 - [ ] 轴标签/单位/刻度齐全；显著性标记（significance[]）括号+符号已渲染，含义在 note 写明。
 - [ ] 图注 caption 与 n/误差线/检验一致；科学实体命名（naming.organism/gene_convention/entities）与源材料一致。

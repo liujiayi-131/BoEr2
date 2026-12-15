@@ -106,6 +106,8 @@ def main():
     ap.add_argument("--spec", required=True)
     ap.add_argument("--outdir", required=True)
     ap.add_argument("--result", required=True)
+    ap.add_argument("--verify", default=None,
+                    help="verify_report.json produced by verify_source.py (optional)")
     args = ap.parse_args()
 
     case = _read(args.case) or {}
@@ -113,6 +115,7 @@ def main():
     pipe = _read(os.path.join(args.outdir, "pipeline_report.json")) or {}
     export = _read(os.path.join(args.outdir, "export_report.json")) or {}
     mapping = _read(os.path.join(args.outdir, "data_mapping.json")) or {}
+    verify = _read(args.verify) or {}
 
     case_id = case.get("case_id") or spec.get("case_id") or ""
     validate = pipe.get("steps", {}).get("validate", {})
@@ -130,6 +133,20 @@ def main():
     uncertainty = _uncertainty(spec, validate)
     change_log = [{"step": "render+export",
                    "note": "rendered editable SVG + PNG/PDF/TIFF/EPS and assembled source-data mapping from spec"}]
+
+    # value-fidelity verification against the actual source data file
+    verify_mismatches = verify.get("mismatches", 0)
+    if verify.get("total_checks", 0) > 0:
+        change_log.append({"step": "source-value verification",
+                           "note": "verify_source.py cross-checked %d values against %s; %d mismatches"
+                                   % (verify["total_checks"], verify.get("data", "?"), verify_mismatches)})
+        if verify_mismatches:
+            uncertainty.append("%d value mismatch(es) found by verify_source (see source_value_verification)"
+                               % verify_mismatches)
+        elif verify.get("unverifiable"):
+            uncertainty.append("%d value(s) unverifiable: %s"
+                               % (len(verify["unverifiable"]),
+                                  "; ".join(u.get("reason", "") for u in verify["unverifiable"][:3])))
 
     canvas = spec.get("canvas", {})
     result = {
@@ -162,6 +179,9 @@ def main():
         "validation": validate,
         "export_report": export,
     }
+
+    if verify.get("total_checks", 0) > 0 or verify.get("unverifiable"):
+        result["source_value_verification"] = verify
 
     # fill output_contract fields by name
     contract = case.get("output_contract")
