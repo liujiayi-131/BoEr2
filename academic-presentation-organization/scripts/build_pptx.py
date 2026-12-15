@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Build an editable PPTX from a page-outline JSON and an optional template.
+"""Build an editable PPTX from a page-outline JSON and a template or an existing deck.
 
 Usage:
     python3 build_pptx.py --outline outline.json [--template template.pptx] --out out.pptx
+    python3 build_pptx.py --outline outline.json --deck starting.pptx --drop-from 3 --out out.pptx
 
-The outline follows assets/outline-schema.json. Slides are laid onto the template's
-master/layout placeholders (title, body, picture) without replacing the master; speaker
-notes are written to each slide's notes pane. Exits nonzero on error.
+--template builds a fresh deck on the template's master/layout. --deck opens an existing
+starting deck and adapts it: --drop-from N removes slides from index N (0-based) onward,
+then the outline slides are appended, keeping the deck's master/layout and any slides
+before N. Slides are laid onto master/layout placeholders (title, body, picture) without
+replacing the master; speaker notes are written to each slide's notes pane. Exits nonzero
+on error.
 """
 import argparse
 import json
@@ -190,17 +194,48 @@ def build_slide(prs, layout, s):
     return slide
 
 
+def _drop_from(prs, n):
+    """Remove slides from index n (0-based) onward, keeping slides before n."""
+    sldIdLst = prs.slides._sldIdLst
+    entries = list(sldIdLst)
+    for sldId in entries[n:]:
+        rId = sldId.get(
+            "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id")
+        prs.part.drop_rel(rId)
+        sldIdLst.remove(sldId)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--outline", required=True)
     ap.add_argument("--template", default=None)
+    ap.add_argument("--deck", default=None, help="existing starting deck to edit/adapt")
+    ap.add_argument("--drop-from", type=int, default=None,
+                    help="with --deck: remove slides from this 0-based index onward before appending")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
     with open(args.outline, encoding="utf-8") as f:
         outline = json.load(f)
 
-    if args.template and os.path.exists(args.template):
+    if args.deck:
+        if not os.path.exists(args.deck):
+            print("ERROR: deck not found: %s" % args.deck, file=sys.stderr)
+            sys.exit(2)
+        prs = Presentation(args.deck)
+        total = len(prs.slides._sldIdLst)
+        if args.drop_from is not None:
+            if args.drop_from < 0 or args.drop_from > total:
+                print("ERROR: --drop-from %d out of range [0, %d]" % (args.drop_from, total),
+                      file=sys.stderr)
+                sys.exit(2)
+            if args.drop_from < total:
+                _drop_from(prs, args.drop_from)
+            print("Adapting deck: kept %d slides, dropped from index %d."
+                  % (args.drop_from, args.drop_from))
+        else:
+            print("Adapting deck: appending to %d existing slides." % total)
+    elif args.template and os.path.exists(args.template):
         prs = Presentation(args.template)
     else:
         if args.template:
