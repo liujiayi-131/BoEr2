@@ -22,7 +22,7 @@ description: 依据给定科研材料生成或编辑单页可复用的图形摘�
    ```bash
    python3 scripts/run_pipeline.py --spec /app/work/spec.json --outdir /app/output
    ```
-   内部依次 `validate_abstract.py`（面板/编码/引用硬错退出非零）→ `render_abstract.py`（分层 SVG + matplotlib PDF/PNG）→ `export_figure.py`（EPS/TIFF + 字体/DPI 检查）。
+   内部依次 `validate_abstract.py`（面板/编码/引用硬错退出非零；软问题覆盖编码数值越界、关系方向与来源、图例分类对应、灰度可辨性）→ `render_abstract.py`（分层 SVG + matplotlib PDF/PNG）→ `export_figure.py`（EPS/TIFF + 字体/DPI 检查）。
 5. **组装 result.json**：
    ```bash
    python3 scripts/make_result.py --case /input/case.json --spec /app/work/spec.json \
@@ -57,6 +57,9 @@ python3 scripts/run_pipeline.py --spec assets/example-abstract.json --outdir /tm
 
 - [ ] 问题/方法/结果/结论四面板齐全，keypoint 与 caption_only 分工清楚，面板按阅读顺序编号。
 - [ ] 核心结果有 data_encoding，图例/色阶/单位与原始数据一一对应；每个编码实体带数值+单位标注。
+- [ ] 每个编码实体的 value 落在对应 data_encoding 的 [min, max] 内（越界=色阶/图例与数值标签不一致）。
+- [ ] 每个 relation 有 type（arrow/inhibit/contain/causal）+ source；同一对实体不存在方向相反的矛盾关系。
+- [ ] 实体 category 若使用分类型颜色，legend.items 里有对应条目；分类型颜色灰度可辨。
 - [ ] 长度通道柱高基线对齐（条形图），颜色通道用色盲/灰度安全调色板；一个通道只编码一个字段。
 - [ ] 有尺度信息则加 scale_bar 比例尺（value/unit/px）。
 - [ ] 每个实体/关系/数值有 source 可回溯。
